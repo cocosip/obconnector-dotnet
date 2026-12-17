@@ -20,7 +20,9 @@ No TLS test is skipped or downgraded to TCP in this suite when the platform cann
 
 Real-server TLS, enterprise CA/revocation and authentication-plugin/KDC validation remain separate
 opt-in [integration tests](../OceanBaseConnector.IntegrationTests/README.md). A successful loopback
-handshake does not prove real-server support. The current direct-server profiles disable TLS.
+handshake does not prove real-server support. The direct endpoint negotiated TLS 1.3 and passed
+Connector/J SQL in both modes. Local Windows Schannel blocked the .NET handshake. See the
+[single-node recheck](../../docs/compatibility.md#oceanbase-4422-single-node-recheck).
 
 `../Shared` contains source-linked partial helpers and the few mixed TCP/TLS theories. Default
 projects compile their TCP rows; this project defines `SECURITY_ACCEPTANCE` and compiles their TLS

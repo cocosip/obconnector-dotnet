@@ -114,6 +114,6 @@ networkFaultProfile, topologyFaultProfile, xaCrashProfile, ob20TraceProfile, loc
 - Completing a module requires consistent implementation/tests/documentation and no unresolved material review issues; completing the whole SDK additionally requires all modes/deployments/versions/platforms covered by the support claim to be fully closed.
 - Performance optimization requires a baseline and result on the same hardware/data/concurrency/protocol, recording throughput/percentile latency/resources/failure rate. Without measurement, no speedup may be claimed.
 
-SecurityTests is independent of the main slnx/default CI; while TLS is not enabled in the real environment it stays deferred and is not forced to succeed.
+SecurityTests is independent of the main slnx/default CI. The direct TLS 1.3 and JDBC SQL probes leave .NET TLS acceptance pending. See the [single-node recheck](compatibility.md#oceanbase-4422-single-node-recheck).
 The current Windows/Linux CI configuration proves only the build/default regression it actually executes; the tag consumer/Windows package gate is not equivalent to a live database on other platforms.
 Historically failed items are in [compatibility](compatibility.md); this review did not close them by rewriting acceptance criteria.

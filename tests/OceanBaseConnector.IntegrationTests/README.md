@@ -19,6 +19,12 @@ Its ChannelId observation complements this suite's internal physical-session/gen
 it does not prove proxy backend identity or replace the remaining resource/fault profiles. See the
 [delivery record](../../docs/compatibility.md).
 
+The 2026-12-17 single-node recheck confirmed which failures belong to the profile. When reusing
+that deployment, use `capabilities.serverLimitations` for the reproduced Oracle cursor-column and
+character-set limitations. Run Oracle view and private synonym creation with an account that has
+the corresponding grants. MySQL `GetSchema("Users")` and `GetSchema("Sequences")` require catalog
+access beyond the tested business account's database grants. See the [recheck results](../../docs/compatibility.md#oceanbase-4422-single-node-recheck).
+
 ## Ordinary Oracle cursor columns
 
 A positive parent command FetchSize is accepted as a hint, but prepared cursor-valued columns

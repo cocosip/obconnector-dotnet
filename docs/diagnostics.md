@@ -168,6 +168,10 @@ client keeps the explicit failure and does not disguise the server's rejection a
 result proves only the real path of the ordinary MySQL fallback and cannot prove OB20/trace, OBProxy, or
 collector compatibility.
 
+The 2026-12-17 [single-node recheck](compatibility.md#oceanbase-4422-single-node-recheck) also
+observed `Layer=mysql` and `FullLinkTraceEnabled=false` in both modes when requesting OB20 with
+trace or standard compression. The ordinary SQL controls passed.
+
 Implementation entry points: [case execution](../tests/OceanBaseConnector.Acceptance/DatabaseCases.Ob20Trace.cs),
 [scalar capture](../tests/OceanBaseConnector.Acceptance/Ob20TraceCapture.cs).
 

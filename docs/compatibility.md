@@ -85,6 +85,28 @@ The [connector dependency audit](efcore-10-connector-dependency-audit.md#connect
 
 The `CompatibilityMode` migration and its direct validation matrix for automatic mode detection and explicit mismatches are recorded in the release notes linked from the [documentation index](README.md). These results do not expand the deployment, TLS, OBProxy or platform boundaries recorded below.
 
+## OceanBase 4.4.2.2 single-node recheck
+
+On 2026-12-17 the Release integration suite ran 237 selected cases against the new MySQL and Oracle direct tenants.
+It recorded 218 passes, 14 failures, and 5 skips. Ten failures were Oracle client character-set initialization,
+one was the prepared `SELECT CURSOR` column, two were Oracle VIEW/SYNONYM permissions, and one was MySQL catalog
+permissions. The five skips were limitation markers. Separate probes used business accounts and tenant administrators
+where needed, and confirmed cleanup of the test objects.
+
+| Capability | Verified result and boundary |
+| --- | --- |
+| Oracle cursor columns and `RECORD` | Prepared `SELECT CURSOR(...)` returned `902/HY000` in .NET and Connector/J 2.4.14. PL `REF CURSOR` output passed separately. Package-local scalar `RECORD` exposes the top-level parameter but no field layout for binding. A cursor member makes the package `INVALID`. `ALL_ARGUMENTS.CHAR_LENGTH` is rejected with `904/42S22` in both clients. |
+| Oracle types and character sets | The nested-table type can be created. The tested persistent-column DDL with a storage clause returned `900/42000` under DBA, and NCLOB column DDL returned `902/HY000`. XMLTYPE string reads and writes passed, and PL OUT and INOUT remain rejected with `600/0A000` and `600/42000` respectively. Ordinary Oracle client initialization returned `900/42000` for SJIS, Big5, EUCKR, CP932, UJIS and EUCJPMS. The existing MySQL and Oracle national character-set results remain scoped to their tested paths. |
+| Oracle `SYS.ANYDATA` | Both account types could extract `SYS.NUMBER` from `CONVERTNUMBER(1).GETTYPENAME()` as a scalar. Connector/J received server error `600` when selecting the object itself, including both text and Prepare. Direct object binding and decoding have no accepted contract. |
+| MySQL `SPARSEVECTOR` and zero DATE | Sparse column DDL, SQL literal and prepared String writes, and independent text and prepared reads passed. Sparse results use `CHAR` metadata and `String` values. With the deployment's existing SQL_MODE, `0000-00-00` was stored and read on both paths as `GetFieldValue<OceanBaseDate>()`. `DateTime` conversion rejects zero components. |
+| MySQL SRS | Among IDs 0, 4326 and 3857, the catalog returned only 0. Geometry construction with 4326 returned `3548/SR001` in both clients. The SRID 0 contract is covered separately. |
+| Account privileges | The Oracle business account received `1031/HY000` creating a view or a private synonym over an owned table. The tenant DBA created both. The MySQL business account received `1142/42000` for `GetSchema("Users")` and `GetSchema("Sequences")`. Both calls succeeded as tenant administrator. |
+| Direct protocol and TLS | Both modes negotiated `Layer=mysql` when requesting OB20 with trace or standard compression. The endpoint advertised `CLIENT_SSL`, negotiated TLS 1.3, and Connector/J logged in and ran SQL in both modes without server-identity verification. The local .NET handshake failed in Windows Schannel with `SEC_E_NO_CREDENTIALS`. .NET TLS, certificate validation, and mTLS remain unverified on this deployment. |
+
+The verified server and negotiation limits are the compatibility boundary for this deployment. Client development for
+these cases resumes only if a supported server path yields new evidence. The isolated anonymous INTERVAL incident,
+tenant-native `1295`, ODP or multi-node recovery, and the one-hour soak remained outside this recheck.
+
 ## Environment Matrix
 
 The 2026-11-04 recheck logged in to both modes on 4.4.2.2 and completed ordinary/Prepare queries; the
@@ -110,7 +132,7 @@ and object cleanup only, not the extension acceptance or the incident root cause
 | MySQL script scalar OUT/INOUT | 4.4.2.2 direct sync/async **2/2**, ordinary/NULL INOUT, OUT, independent binary storage checks, early-read close of the reader, failure prefix/unexecuted suffix, batch script barrier and follow-up updates, see D-02c1 | Client-side variable orchestration; unified publication after success does not mean commit, and later errors retain the executed SQL; Oracle script output, Prepare/cursor, and resource/complex output are still rejected; ReturnValue is accepted per D-02c2, other deployments/versions unaccepted |
 | Oracle named complex value INTERVAL members | 4.4.2.2 direct sync/async **10/10**: binary input/PL OUT/INOUT of OBJECT, OBJECT collections and scalar INTERVAL collections, NULL elements/empty and typed NULL collections, precision, and independent storage checks after script text input, see D-04f | Reuses the existing exact provider values and codec; named client constructor input is supported; named OBJECT/nested OBJECT INTERVAL text results have also passed three precisions and sync/async × buffered/sequential **24/24** on the current direct connection, including an independent binary comparison (D-04f3), and other complex text boundaries remain; the anonymous INTERVAL factory and ExecuteArray DML subset are in D-04f1, procedure outputs with scale=-1 and payload containing precision 255 are still safely rejected; no extrapolation to cross-version/deployment or dedicated pipelining acceptance |
 | Oracle named BLOB member locator bytes | 4.4.2.2 direct sync/async **2/2** comparison confirms: the root locator is valid and a named member treats the locator bytes as content; an explicit SQL constructor with the root locator works, see D-04g. On `oracle-direct`, client a4 passed BLOB/CLOB × OBJECT/collection/nested-collection × sync/async **12/12** with constructor + hidden root LOB automatic binding; explicit Prepare/PrepareAsync and repeated execution passed **12/12** reusing the same statement; D-04i added explicit Prepare/PrepareAsync sync/async **2/2** for a single, all-Input, no-output StoredProcedure | On the target 4.4.2.2 direct connection sync/async **2/2** recheck, StoredProcedure complex OBJECT locator InputOutput returns `900/42000` for the local OBJECT write-back OUT bind and is not developed per the server/protocol boundary; independent scalar output is in D-04k, independent complex/root LOB/REF CURSOR output in D-04l, the same class of input with independent scalar/resource output in the mixed batch routine barrier in D-04m (36/36), and batch input-only in D-08ac; complex cursor members and multi-statement locators remain out of scope; StoredProcedure is still a session barrier and cross-call caching is not promised; the named writer cannot be opened up alone, nor can this be used to conclude that all other alternative protocols or more complex collection shapes are supported |
-| Real TLS/enterprise CA/mTLS/revocation/rotation | **TLS is not enabled in either mode's real environment; not accepted** | matrix.tls-authentication must stay deferred; self-signed SslStream is local evidence only |
+| Real TLS/enterprise CA/mTLS/revocation/rotation | TLS 1.3 and JDBC SQL verified on the new direct endpoint | .NET handshake, verified identity, mTLS, revocation and rotation remain pending |
 | Authentication plugin/KDC/credential service | native account direct connection and local client branches | Positive/negative non-native authentication, platform negotiation, actual rotation; Java plugin registration is not proof of an OB deployment |
 | OBProxy/ODP, real multi-node, OCP/TNS service | Local parser and controlled single-upstream client routing | Real discovery service, node/proxy failure, backend reset/migration; a single-upstream relay is not HA |
 | Standard compression | Falls back per Java when CLIENT_COMPRESS is not declared, and succeeds | Real compressed frames, corruption/cancel/proxy/TLS combinations |
@@ -119,17 +141,16 @@ and object cleanup only, not the extension acceptance or the incident root cause
 
 ## Current server assumptions and development freeze
 
-Local User Secrets currently contain only the two direct profiles `mysql-direct` and `oracle-direct`, targeting
-OceanBase 4.4.2.2; both explicitly set `TLS Mode=Disabled`. There is no proxy/ODP, multi-node/OCP/TNS,
-OB20/trace, or non-native authentication/KDC profile. The read-only handshake special passed 4/4, and the two OB20 specials were skipped because there is no
-`ob20` profile; this proves the current configuration state, not that the server will never support these capabilities.
+The real-database profiles cover direct MySQL and Oracle tenants on OceanBase 4.4.2.2. The integration baseline uses
+TLS Disabled. The new deployment also supports a separate TLS handshake and JDBC SQL probe. Proxy/ODP, multi-node/OCP/TNS,
+negotiated OB20/trace and non-native authentication/KDC profiles remain unavailable.
 
 Therefore development and fixes for the following items are frozen until the corresponding real server endpoints, versions, and positive/negative acceptance data are provided:
 
 | Item | Current evidence | Development decision |
 | --- | --- | --- |
-| TLS/mTLS/enterprise CA/revocation/rotation | Both real profiles are TLS Disabled and there is no certificate endpoint | Not developed for now; the TLS API, negative cases, and the Deferred marker are retained |
-| OB20/trace/compressed OB20 | No OB20 profile; historically forced OB20 failed because the server returned `Layer=mysql` | Not developed for now; ordinary protocol fallback and the rejection boundary are retained |
+| TLS/mTLS/enterprise CA/revocation/rotation | New direct endpoint supports TLS. Local .NET verification is blocked in Schannel | Repeat .NET acceptance with a working TLS provider and verify identity and any required client-certificate policy |
+| OB20/trace/standard compression | Both new direct profiles negotiated `Layer=mysql` in the requested protocol probes | Retain fallback as the deployed behavior. Reopen protocol acceptance when actual frames can be negotiated |
 | OBProxy/ODP/multi-node/OCP/TNS/backend migration | No real proxy or discovery-service profile; the local relay verifies client routing only | Not developed for now; local topology fixtures are not upgraded to HA conclusions |
 | Non-native authentication, KDC, credential rotation | Currently only native account direct connections; no plugin/KDC endpoint is provided | Not developed for now; the existence of the Java SPI does not count as an OceanBase deployment capability |
 | Additional character sets | D-07e added CP850/HP8/MacRoman and SWE7 results; D-07f/g/h added strict CP932/UJIS/EUCJPMS mappings and the specified success subsets | Only per-item evidenced success subsets are closed; the Java-matched failures of ordinary Oracle SJIS/Big5/EUCKR/CP932/UJIS/EUCJPMS are retained, and other deployments stay frozen |
@@ -139,13 +160,12 @@ Therefore development and fixes for the following items are frozen until the cor
 | Mode/item | Historical conclusion | Handling boundary |
 | --- | --- | --- |
 | Oracle SJIS/Big5 initialization | Independently reproduced with Java as 900 | The failure is retained and not written up as all character sets being usable |
-| Oracle nested-table column | Java reproduces 600/0A000; type creation/PL use cannot substitute for column storage | Distinguish type definition from persistent-column capability |
+| Oracle nested-table column | Historical Java probe returned `600/0A000`. The new persistent-column DDL with a storage clause returned `900/42000` as DBA | Type creation is verified. The tested persistent-column forms remain limited by the server |
 | Oracle SELECT CURSOR column | prepared902/HY000 also reproduced with Java; the text value shape does not match four-byte parsing | Column metadata or PL OUT success is not treated as passing value decoding |
-| Oracle VIEW/SYNONYM | CREATE returns 1031/HY000 | Insufficient privileges; it does not mean OceanBase has no views/synonyms |
+| Oracle VIEW/SYNONYM | CREATE returns `1031/HY000` as the business account and succeeds as tenant DBA | DDL discovery coverage depends on the account's actual grants |
 | Oracle binary named TZ | Non-empty region name returns 1882, and Java server-prepare also fails | A numeric offset/text pass cannot substitute for a binary region name |
 | Oracle long NUL script | A 12003-character multi-statement passes; a larger double SELECT times out in .NET/Java | Length and path limits are retained; a timeout may occur after sending |
 | MySQL TIME extreme fractional seconds | Storage of ±838:59:59.999999 truncates to whole seconds; strict text returns 1292 while binary still truncates and succeeds | No promise that both paths convert identically, and no silent client-side truncation |
-| MySQL zero date | Fails under the current SQL_MODE precondition; no table was created | A profile existing does not mean zero-date storage is accepted |
 | Native prepare1295 | Verified against actual storage after injecting a rejection through the relay | Proves only the client fallback branch; the tenant's native 1295 was not reproduced |
 | ChangeDatabase/special endpoints | Missing configurations such as alternateDatabase, a dedicated unsupported auth/disabled-autocommit endpoint, and real OB20/trace | The configuration skips stay open and cannot be counted as passed |
 
