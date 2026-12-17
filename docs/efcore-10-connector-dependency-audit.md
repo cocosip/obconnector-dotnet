@@ -2,7 +2,7 @@
 
 ## Release preparation for 0.4.0
 
-The shared version in `Directory.Build.props` is 0.4.0 for both NuGet packages. The five-target Release solution build completed with zero warnings and errors, and the package dependency checks and release-note generator checks passed. The final independent source review found no actionable defects after the async sequential-reader regression was strengthened. This release includes the Connector changes described below.
+At this release preparation, the shared version in `Directory.Build.props` was 0.4.0 for both NuGet packages. The five-target Release solution build completed with zero warnings and errors, and the package dependency checks and release-note generator checks passed. The final independent source review found no actionable defects after the async sequential-reader regression was strengthened. This release includes the Connector changes described below. The repository's current package version is defined by `Directory.Build.props` rather than repeated here.
 
 | Check | Recorded result |
 | --- | --- |
@@ -212,5 +212,5 @@ The Oracle schema candidate's `text` run disables PrepareExecute and LOB locator
 
 - **Ready for EF integration** — Oracle native JSON parameter/result mapping and NULL semantics, ascending expression-index members including the long-expression fallback, per-table identity and sequence-start metadata, and scope-restricted foreign-key catalogs. EF still needs to wire the applicable APIs into mapping and scaffolding and verify its generated C# and DDL. At ecbed37 the Oracle index reader admits BTREE and NORMAL, and the tested expression index reports FUNCTION-BASED NORMAL.
 - **Ready within the verified contracts** — MySQL BTREE prefix lengths, ordering by ordinal and uniqueness. Both modes' local transactions, cancellation and single-resource ambient behavior give EF a tested ADO.NET lifetime contract. G-40 still needs EF scope ownership validation, particularly early close. Distributed EF participation is outside this audit.
-- **Connector work remains** — MySQL wide expression result metadata, a public parameter copy/ownership contract and any supported shared Stream strategy. Oracle BINARY_DOUBLE range fidelity still fails at the bind/server boundary.
+- **Connector work delivered** — MySQL wide expression result metadata, the public `OceanBaseParameter.Clone()` copy contract and Oracle BINARY_DOUBLE capability negotiation are implemented and covered above. Stream-backed clones still require independent caller-owned sources; sharing one `Stream` instance is rejected rather than buffered or duplicated.
 - **Server or deployment work remains** — MySQL declared sequence starts and column defaults, DESC fidelity in both modes, Oracle NCLOB and embedded-quote identifiers, MySQL LOB defaults, cross-owner Oracle DDL permissions and TLS-capable endpoints. EF owns SQL generation for B-08 and must verify collation equivalence with actual generated queries.

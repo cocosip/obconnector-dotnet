@@ -1,6 +1,6 @@
 # Compatibility and Known Limitations
 
-Updated: 2026-11-04. This page records the limits of the current support claims; it does not repeat the development log.
+Updated: 2026-12-17. This page records the limits of the current support claims; it does not repeat the development log.
 Scope follows the [capability matrix](obconnector-dotnet-progress.md); verdicts follow the [acceptance criteria](acceptance-criteria.md).
 Accepted combinations, the environment in which they were observed, and the failures that remain open are listed in the tables below.
 The environment matrix summarizes historical evidence. The Oracle JSON and metadata probes and the MySQL sequence default probes below were run on 4.4.2.2.
@@ -74,6 +74,16 @@ command.ExecuteNonQuery();
 command.CommandText = "SELECT T_SEQ.CURRVAL";
 var id = (OceanBaseDecimal)command.ExecuteScalar()!;
 ```
+
+## Connector binding and mode updates
+
+The [connector dependency audit](efcore-10-connector-dependency-audit.md#connector-fixes-after-the-audit) recorded these direct 4.4.2.2 contracts:
+
+- Oracle `DbType.Double` / `OceanBaseDbType.Double` binds keep wire type 5 and advertise binary Double capability bit 4. The tested extremes, subnormals, ±1E-131 and 1E-120 matched their D-literal controls; the server stores negative zero as positive zero for both paths.
+- MySQL text and prepared readers, buffered or `SequentialAccess`, accept wide expression DECIMAL descriptors up to precision 81 and scale 30, preserving the original metadata and exact `OceanBaseDecimal` values. MySQL parameter declarations retain the 65-digit limit.
+- `OceanBaseParameter.Clone()` copies parameter metadata for repeated positional inputs. Stream-backed inputs need `Clone(replacementValue)` with an independent caller-owned stream per position; sharing one stream instance is rejected before consumption.
+
+The `CompatibilityMode` migration and its direct validation matrix for automatic mode detection and explicit mismatches are recorded in the release notes linked from the [documentation index](README.md). These results do not expand the deployment, TLS, OBProxy or platform boundaries recorded below.
 
 ## Environment Matrix
 

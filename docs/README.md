@@ -3,6 +3,9 @@
 Current scope, gaps and acceptance each have exactly one maintained entry, so that a development log cannot
 turn into a product promise.
 
+[README](../README.md) contains the package versions, quick start and build commands. Feature scope,
+implementation limits and evidence live in the maintained documents below.
+
 ## Current status at a glance
 
 - **Core ADO.NET surface implemented**: connections (sync/async), commands, parameters, readers, typed

@@ -21,7 +21,7 @@ malformed value or two keywords that map to the same setting (`Server=a;Host=b`)
 both detect the authenticated tenant mode. Explicit `MySql` or `Oracle` values require that mode;
 a mismatch fails Open. The option never changes the tenant's server-side mode.
 After Open, `OceanBaseConnection.CompatibilityMode` reports the actual `MySql` or `Oracle` mode,
-including when the builder's configured mode is `Auto`.
+including when the builder's configured mode is `Auto`. A closed connection reports null.
 The builder, connection and parameters use the same `OceanBaseCompatibilityMode` enum
 (`Auto`, `MySql`, `Oracle`). `Auto` is only a configuration option; an open connection reports
 the actual `MySql` or `Oracle` mode and never reports `Auto`.
@@ -29,7 +29,8 @@ The SDK defines the enum values as `Auto = 0`, `MySql = 1`, and `Oracle = 2`;
 these numbers are not server protocol mode codes.
 `OceanBaseParameter.CompatibilityMode` is a snapshot captured by `command.CreateParameter()`;
 it is null if the connection is not open or the parameter is constructed directly. Execution uses
-the current session's actual mode. For mode-dependent SQL, read the open connection's mode.
+the current session's actual mode, and cloning a parameter preserves the snapshot. For
+mode-dependent SQL, read the open connection's mode.
 
 ```csharp
 var builder = new OceanBaseConnectionStringBuilder(connectionString)
