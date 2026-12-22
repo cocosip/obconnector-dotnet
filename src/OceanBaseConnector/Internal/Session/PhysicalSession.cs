@@ -215,7 +215,7 @@ namespace OceanBaseConnector.Internal.Session
         }
 
         private TimeSpan ConnectionTimeout => _options.ConnectionTimeoutSeconds == 0
-            ? Timeout.InfiniteTimeSpan : TestHooks.ScaleTimeout(TimeSpan.FromSeconds(_options.ConnectionTimeoutSeconds));
+            ? Timeout.InfiniteTimeSpan : TimeSpan.FromSeconds(_options.ConnectionTimeoutSeconds);
 
         private static IReadOnlyList<OceanBaseEndpoint> ParseResolved(string addresses, int port)
         {

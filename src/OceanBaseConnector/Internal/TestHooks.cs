@@ -14,8 +14,8 @@ namespace OceanBaseConnector.Internal
         internal static TimeSpan ScaleTimeout(TimeSpan timeout)
         {
             var scale = TimeoutScale;
-            // Only one-second budgets opt in: longer connection/protocol budgets
-            // must stay real so their tests keep observing the real deadline.
+            // Only short command budgets and retry intervals opt in; connection
+            // and protocol budgets stay real so staged handshakes keep their timing.
             return scale > 0 && timeout > TimeSpan.Zero && timeout <= TimeSpan.FromSeconds(1)
                 ? TimeSpan.FromTicks((long)(timeout.Ticks * scale))
                 : timeout;

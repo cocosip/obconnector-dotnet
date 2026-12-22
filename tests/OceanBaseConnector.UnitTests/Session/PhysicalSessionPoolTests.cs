@@ -153,7 +153,8 @@ namespace OceanBaseConnector.UnitTests.Session
                     await channel.WritePacketAsync(ProtocolFixture.Load("initial-handshake-oceanbase").Payload);
                     greetingSent.TrySetResult();
                     var buffer = new byte[1];
-                    while (await client.GetStream().ReadAsync(buffer, 0, buffer.Length) != 0) { }
+                    try { while (await client.GetStream().ReadAsync(buffer, 0, buffer.Length) != 0) { } }
+                    catch (IOException) { }
                 }
             });
             var options = new OceanBaseConnectionStringBuilder
@@ -197,7 +198,8 @@ namespace OceanBaseConnector.UnitTests.Session
                     await channel.WritePacketAsync(ProtocolFixture.Load("initial-handshake-oceanbase").Payload);
                     greetingSent.TrySetResult();
                     var buffer = new byte[1];
-                    while (await client.GetStream().ReadAsync(buffer, 0, buffer.Length) != 0) { }
+                    try { while (await client.GetStream().ReadAsync(buffer, 0, buffer.Length) != 0) { } }
+                    catch (IOException) { }
                 }
             });
             var options = new OceanBaseConnectionStringBuilder
