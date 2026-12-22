@@ -7,26 +7,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static async Task AmbientControl(PacketChannel channel, string sql, byte status)
-        {
-            Assert.Equal(OceanBaseCommand.SqlPacket(sql, 3), await StatementCommand(channel, 3));
-            await channel.WritePacketAsync(TimeZoneOk("+00:00", status: status));
-        }
-
-        private static async Task AmbientBegin(PacketChannel channel, bool oracle)
-        {
-            await AmbientControl(channel, "SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED", (byte)(oracle ? 6 : 2));
-            await AmbientControl(channel, "set autocommit = 0", (byte)(oracle ? 4 : 0));
-        }
-
-        private static async Task AmbientEnd(PacketChannel channel, bool oracle, bool commit)
-        {
-            await AmbientControl(channel, commit ? "COMMIT" : "ROLLBACK", (byte)(oracle ? 4 : 0));
-            await AmbientControl(channel, "set autocommit = 1", (byte)(oracle ? 6 : 2));
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_AmbientTransactionLifecycleTests: TextCommandTests { 
         [Theory]
         [InlineData(false, 0)]
         [InlineData(true, 0)]
@@ -185,5 +166,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

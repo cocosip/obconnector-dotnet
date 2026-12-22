@@ -6,9 +6,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_NationalCollationMappingTests: TextCommandTests {         [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public void NationalCollationFallbackAcceptsKnownUnicodeFamilies(bool utf16)
@@ -90,5 +88,5 @@ namespace OceanBaseConnector.UnitTests
             Assert.Same(NationalCharacterSet.Utf16, new NationalCharacterSet("utf16", "utf8mb4", "utf8mb4").ResultEncoding(id));
             Assert.Same(ResultColumn.Utf8, new NationalCharacterSet(null, "utf8mb4", "utf16").ResultEncoding(id));
         }
-    }
+}
 }

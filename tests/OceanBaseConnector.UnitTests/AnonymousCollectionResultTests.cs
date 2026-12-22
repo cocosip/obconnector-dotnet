@@ -11,9 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_AnonymousCollectionResultTests: TextCommandTests {         [Theory]
         [InlineData((byte)0, "NUMBER")]
         [InlineData((byte)3, "NUMBER")]
         [InlineData((byte)246, "NUMBER")]
@@ -318,5 +316,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

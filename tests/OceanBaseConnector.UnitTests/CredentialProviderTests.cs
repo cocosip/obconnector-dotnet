@@ -13,7 +13,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    [Collection("Driver diagnostics")]
+    [Trait("Category", "Slow")]
     public sealed partial class CredentialProviderTests
     {
         [Fact]

@@ -10,16 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> BatchAnonymousScalarCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var element in new byte[] { 0, 203, 253, 12, 202 })
-                    foreach (var api in new[] { "reader", "scalar", "nonquery" })
-                        yield return new object[] { asynchronous, element, api };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchAnonymousResultTests: TextCommandTests { 
         [Theory]
         [InlineData((byte)0)] [InlineData((byte)203)] [InlineData((byte)253)] [InlineData((byte)12)] [InlineData((byte)202)]
         public void BatchMultiSendAnonymousBinaryResultReusesScalarLayout(byte element)
@@ -29,33 +20,6 @@ namespace OceanBaseConnector.UnitTests
             Assert.Equal(typeof(OceanBaseComplexValue), column.FieldType); Assert.Equal(OceanBaseDbType.Array, column.ProviderType);
             Assert.True(column.ComplexType!.IsAnonymous);
             Assert.Throws<NotSupportedException>(() => column.RequireBatchMultiSendResult(binary: false));
-        }
-
-        private static async Task PrepareAnonymousBatchResult(PacketChannel channel, byte id, byte element)
-        {
-            await StatementCommand(channel, 22);
-            await channel.WritePacketAsync(new byte[] { 0, id, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0 });
-            await channel.WritePacketAsync(ComplexColumn("", "", element: element)); await channel.WritePacketAsync(Eof());
-        }
-
-        private static async Task ReplyAnonymousBatchResult(PacketChannel channel, byte element, params byte[][] rows)
-        {
-            channel.BeginResponse(); await channel.WritePacketAsync(new byte[] { 1 });
-            await channel.WritePacketAsync(ComplexColumn("", "", element: element)); await channel.WritePacketAsync(Eof());
-            foreach (var row in rows) await channel.WritePacketAsync(row);
-            await channel.WritePacketAsync(Eof());
-        }
-
-        private static (byte[] Wire, object Value) AnonymousBatchScalar(byte element)
-        {
-            switch (element)
-            {
-                case 0: return (WithLength(Encoding.UTF8.GetBytes("123456789012345678901234567890.12345678")), new OceanBaseDecimal(System.Numerics.BigInteger.Parse("12345678901234567890123456789012345678"), 8));
-                case 203: return (new byte[] { 3, 0, 39, 255 }, new byte[] { 0, 39, 255 });
-                case 253: return (WithLength(Encoding.UTF8.GetBytes("患者🙂")), "患者🙂");
-                case 12: return (Convert.FromHexString("07E8070203040506"), new DateTime(2024, 2, 3, 4, 5, 6));
-                default: return (Convert.FromHexString("0C1418020304050615CD5B0709"), new OceanBaseTimestamp(new DateTime(2024, 2, 3, 4, 5, 6), 123456789, 9));
-            }
         }
 
         [Theory]
@@ -114,13 +78,6 @@ namespace OceanBaseConnector.UnitTests
             }
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
-        private static void CheckAnonymousBatchScalar(OceanBaseComplexValue value, object expected)
-        {
-            var members = value.GetValues(); Assert.Equal(3, members.Length); Assert.Null(members[1]);
-            for (var i = 0; i < 3; i += 2)
-                if (expected is byte[] bytes) Assert.Equal(bytes, Assert.IsType<byte[]>(members[i])); else Assert.Equal(expected, members[i]);
         }
 
         [Theory]
@@ -218,14 +175,6 @@ namespace OceanBaseConnector.UnitTests
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
 
-        public static IEnumerable<object[]> BatchAnonymousLobCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var character in new[] { false, true })
-                    foreach (var api in new[] { "reader", "scalar", "nonquery" })
-                        yield return new object[] { asynchronous, character, api };
-        }
-
         [Theory]
         [MemberData(nameof(BatchAnonymousLobCases))]
         public async Task BatchMultiSendAnonymousLobsKeepOwnershipAndReleaseSkippedValues(bool asynchronous, bool character, string api)
@@ -285,5 +234,5 @@ namespace OceanBaseConnector.UnitTests
             finally { foreach (var lob in handles) lob.Dispose(); connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

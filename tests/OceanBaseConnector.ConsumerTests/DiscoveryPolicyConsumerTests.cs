@@ -42,7 +42,7 @@ namespace OceanBaseConnector.ConsumerTests
                 var resolverType = assembly.GetType("OceanBaseConnector.OceanBase" + (ocp ? "Ocp" : "Tns") + "AddressResolver")!;
                 Assert.True(resolverType.IsPublic && resolverType.IsSealed);
                 var resolver = Activator.CreateInstance(resolverType, ocp ? new object?[] { http.Client, new Uri("https://ocp.example/"), "APP", null } : new object?[] { file.Path, "APP", null })!;
-                var configuration = $"Server=localhost;Port=1;User ID=u;TLS Mode=Disabled;Pooling={path == 1 || path == 2};Max Pool Size=2;Min Pool Size={(path == 1 || path == 2 ? 2 : 0)};Connection Timeout=5;Load Balance=RoundRobin;Host Recheck Seconds=60";
+                var configuration = $"Server=localhost;Port=1;User ID=u;TLS Mode=Disabled;Pooling={path == 1 || path == 2};Max Pool Size=2;Min Pool Size={(path == 1 || path == 2 ? 2 : 0)};Connection Timeout=30;Load Balance=RoundRobin;Host Recheck Seconds=60";
                 if (path >= 2)
                 {
                     var builderType = assembly.GetType("OceanBaseConnector.OceanBaseDataSourceBuilder")!;

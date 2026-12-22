@@ -11,78 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static DataTable DerivationRoutines(bool mysql, string kind = "PROCEDURE")
-        {
-            var table = DeriveParametersMetadataTests.Arguments();
-            while (table.Columns.Count > 7) table.Columns.RemoveAt(table.Columns.Count - 1);
-            var row = table.NewRow(); row[mysql ? "ROUTINE_CATALOG" : "ROUTINE_SCHEMA"] = mysql ? "db" : "OWNER";
-            row["ROUTINE_NAME"] = mysql ? "proc" : "PROC"; row["ROUTINE_TYPE"] = kind;
-            if (!mysql) row["SUBPROGRAM_ID"] = 1;
-            table.Rows.Add(row); return table;
-        }
-
-        private static DataTable DerivationArguments(bool mysql)
-        {
-            var table = DeriveParametersMetadataTests.Arguments();
-            var row = table.NewRow(); row[mysql ? "ROUTINE_CATALOG" : "ROUTINE_SCHEMA"] = mysql ? "db" : "OWNER";
-            row["ROUTINE_NAME"] = mysql ? "proc" : "PROC";
-            if (mysql) row["ROUTINE_TYPE"] = "PROCEDURE"; else row["SUBPROGRAM_ID"] = 1;
-            row["PARAMETER_NAME"] = "amount"; row["ORDINAL_POSITION"] = 1; row["PARAMETER_MODE"] = "INOUT";
-            row["DATA_TYPE"] = mysql ? "decimal" : "NUMBER"; row["NUMERIC_PRECISION"] = 3; row["NUMERIC_SCALE"] = mysql ? 1 : -2;
-            if (mysql) row["TYPE_DECLARATION"] = "decimal(3,1)";
-            table.Rows.Add(row); return table;
-        }
-
-        private static async Task ServeDerivationTable(PacketChannel channel, byte id, DataTable table, bool mysql, bool arguments, object[] values, Func<Task<bool>>? beforeReply = null, string? package = null, bool characterLengths = false)
-        {
-            byte[] prepare;
-            do { channel.BeginCommand(); prepare = await ReadClientCommand(channel); } while (prepare[0] == 25);
-            Assert.Equal(22, prepare[0]);
-            var sql = Encoding.UTF8.GetString(prepare, 1, prepare.Length - 1);
-            Assert.Contains(mysql ? arguments ? "INFORMATION_SCHEMA.PARAMETERS" : "INFORMATION_SCHEMA.ROUTINES" : arguments ? "ALL_ARGUMENTS" : "ALL_PROCEDURES", sql);
-            Assert.DoesNotContain("LIKE", sql);
-            if (arguments)
-            {
-                Assert.Contains(mysql ? "DTD_IDENTIFIER AS TYPE_DECLARATION" : characterLengths ? "CHAR_LENGTH AS CHARACTER_LENGTH" : "NULL AS CHARACTER_LENGTH", sql);
-                if (!mysql)
-                {
-                    Assert.DoesNotContain("DATA_TYPE IS NOT NULL", sql); Assert.Contains(package == null ? "PACKAGE_NAME IS NULL" : "PACKAGE_NAME = ?", sql); Assert.Contains("SUBPROGRAM_ID = ?", sql);
-                    Assert.Contains("WHEN IN_OUT IN ('IN/OUT', 'INOUT') THEN 'INOUT'", sql);
-                    Assert.Contains("DATA_TYPE IN ('NUMBER', 'FLOAT', 'NUMBER_FLOAT') THEN DATA_PRECISION", sql);
-                    Assert.Contains("DATA_TYPE IN ('NUMBER', 'FLOAT', 'NUMBER_FLOAT') THEN DATA_SCALE", sql);
-                }
-            }
-            await Prepared(channel, id, (ushort)values.Length);
-            var bound = values.Select(v => new OceanBaseParameter { Value = v }).ToArray();
-            Assert.Equal(PreparedParameters.Execute(id, PreparedParameters.Encode(bound, mysql ? OceanBaseCompatibilityMode.MySql : OceanBaseCompatibilityMode.Oracle)), await StatementCommand(channel, 23));
-            if (beforeReply != null && !await beforeReply()) return;
-            await SendDerivationRows(channel, table);
-        }
-
-        private static async Task SendDerivationRows(PacketChannel channel, DataTable table)
-        {
-            await channel.WritePacketAsync(new[] { (byte)table.Columns.Count });
-            foreach (DataColumn column in table.Columns) await channel.WritePacketAsync(Column(column.ColumnName, 253));
-            await channel.WritePacketAsync(Eof());
-            foreach (DataRow row in table.Rows)
-            {
-                using var packet = new MemoryStream(); packet.WriteByte(0);
-                var nulls = new byte[(table.Columns.Count + 9) / 8];
-                for (var i = 0; i < table.Columns.Count; i++) if (row.IsNull(i)) nulls[(i + 2) / 8] |= (byte)(1 << ((i + 2) % 8));
-                packet.Write(nulls);
-                foreach (var value in row.ItemArray)
-                {
-                    if (value == DBNull.Value) continue;
-                    var content = Encoding.UTF8.GetBytes(Convert.ToString(value, CultureInfo.InvariantCulture)!);
-                    Assert.True(content.Length < 251); packet.WriteByte((byte)content.Length); packet.Write(content);
-                }
-                await channel.WritePacketAsync(packet.ToArray());
-            }
-            await channel.WritePacketAsync(Eof());
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_DeriveParametersWireTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false, false)]
         [InlineData(true, false, false)]
@@ -242,5 +171,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

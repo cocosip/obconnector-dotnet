@@ -11,6 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
+    [Trait("Category", "Slow")]
     public sealed class GroupBlacklistTests
     {
         [Theory]
@@ -172,8 +173,7 @@ namespace OceanBaseConnector.UnitTests
         [MemberData(nameof(TransportCases))]
         public async Task LocalThresholdReachesPhysicalAttemptsAndPoolWarmup(bool ocp, bool asynchronous, bool pooled)
         {
-            using var refused = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            refused.Bind(new IPEndPoint(IPAddress.Loopback, 0)); var port = ((IPEndPoint)refused.LocalEndPoint!).Port;
+            using var refused = FastRefused.Bind(); var port = ((IPEndPoint)refused.LocalEndPoint!).Port;
             await using var server = new CredentialServer(ProtocolFixture.Load("initial-handshake-oceanbase").Payload, oracle: false);
             using var file = new TnsFileFixture(GroupBlacklistFixture.Tns(port, server.Port));
             using var http = new OcpHttpFixture(GroupBlacklistFixture.Json(port, server.Port));

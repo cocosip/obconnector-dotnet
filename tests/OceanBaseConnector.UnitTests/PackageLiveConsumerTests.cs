@@ -34,8 +34,7 @@ public sealed class PackageLiveConsumerTests
     [InlineData(true)]
     public void LivePackageOpenFailureDoesNotExposeConnectionOrNestedErrors(bool oracle)
     {
-        using var reserved = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-        reserved.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        using var reserved = FastRefused.Bind();
         var profile = "Server=127.0.0.1;Port=" + ((IPEndPoint)reserved.LocalEndPoint!).Port +
             ";User ID=private-marker;Password=private-password;Database=private-database;TLS Mode=Disabled;Connection Timeout=1;Command Timeout=1";
         var error = Assert.Throws<InvalidOperationException>(() => LiveScenarios.Verify(oracle, profile));
@@ -46,16 +45,7 @@ public sealed class PackageLiveConsumerTests
     }
 }
 
-public sealed partial class TextCommandTests
-{
-    public static IEnumerable<object[]> PackageFinalRows()
-    {
-        foreach (var asynchronous in new[] { false, true })
-        foreach (var sequential in new[] { false, true })
-        foreach (var fault in new[] { "none", "identity", "text" })
-            yield return new object[] { asynchronous, sequential, fault };
-    }
-
+[Trait("Category", "Slow")] public sealed class TextCommandTests_PackageLiveConsumerTests: TextCommandTests { 
     [Theory]
     [MemberData(nameof(PackageFinalRows))]
     public async Task LivePackageFinalReadbackRejectsSameCountCorruption(bool asynchronous, bool sequential, string fault)

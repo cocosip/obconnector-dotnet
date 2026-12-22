@@ -11,17 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static (OceanBaseParameter Output, OceanBaseParameter InOut) AddMySqlProcedureParameters(OceanBaseCommand command)
-        {
-            command.CommandType = CommandType.StoredProcedure; command.CommandText = "p";
-            command.Parameters.Add(new OceanBaseParameter { Value = 7L });
-            var output = new OceanBaseParameter { Direction = ParameterDirection.Output, Value = new object() };
-            var inout = new OceanBaseParameter { Direction = ParameterDirection.InputOutput, Value = "中文'input" };
-            command.Parameters.Add(output); command.Parameters.Add(inout); return (output, inout);
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_MySqlProcedureLifecycleTests: TextCommandTests { 
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
@@ -57,77 +47,10 @@ namespace OceanBaseConnector.UnitTests
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
 
-        public static IEnumerable<object[]> MySqlProcedureFailureCases()
-        {
-            foreach (var async in new[] { false, true })
-                for (var stage = 0; stage < 5; stage++) yield return new object[] { async, stage };
-        }
-
         [Theory]
         [MemberData(nameof(MySqlProcedureFailureCases))]
         public Task MySqlProcedureFailureDoesNotPublishPartialOutputsOrReplay(bool async, int stage)
             => MySqlProcedureFailureCore(async, stage);
-
-        private static async Task MySqlProcedureFailureCore(bool async, int stage, int fetchSize = 0)
-        {
-            var server = MySqlProcedureServer(async channel =>
-            {
-                var variables = await MySqlProcedureInitialize(channel, false);
-                await StatementCommand(channel, 22); await Prepared(channel, 81, 1);
-                await StatementCommand(channel, 23);
-                if (stage == 0) await channel.WritePacketAsync(Error());
-                else
-                {
-                    await channel.WritePacketAsync(Ok(3, 2));
-                    channel.BeginCommand(); await Query(channel, "SELECT " + string.Join(", ", variables));
-                    if (stage == 1) await channel.WritePacketAsync(Error());
-                    else
-                    {
-                        await channel.WritePacketAsync(new byte[] { 2 });
-                        await channel.WritePacketAsync(Column("out", 8)); await channel.WritePacketAsync(Column("inout", 253));
-                        await channel.WritePacketAsync(Eof(2));
-                        if (stage != 2) await channel.WritePacketAsync(new byte[] { 1, 55, 3, 110, 101, 119 });
-                        if (stage == 3)
-                        {
-                            await channel.WritePacketAsync(new byte[] { 1, 56, 3, 110, 101, 119 });
-                            await AssertOracleExecuteTransportClosed(channel); return;
-                        }
-                        if (stage == 4) { channel.Close(); return; }
-                        await channel.WritePacketAsync(Eof(2));
-                    }
-                }
-                Assert.Equal(new byte[] { 25, 81, 0, 0, 0 }, await StatementCommand(channel, 25));
-                channel.BeginCommand(); await Query(channel, "after failed procedure"); await channel.WritePacketAsync(Ok(1, 2));
-            });
-            using var connection = new OceanBaseConnection(Configuration(server.Port));
-            try
-            {
-                await connection.OpenAsync(); var command = (OceanBaseCommand)connection.CreateCommand(); var parameters = AddMySqlProcedureParameters(command);
-                command.FetchSize = fetchSize;
-                var old = parameters.Output.Value;
-                var error = await Record.ExceptionAsync(async () => { if (async) await command.ExecuteNonQueryAsync(); else command.ExecuteNonQuery(); });
-                Assert.NotNull(error); Assert.Same(old, parameters.Output.Value); Assert.Equal("中文'input", parameters.InOut.Value);
-                if (stage >= 3)
-                {
-                    Assert.True(Assert.IsType<OceanBaseException>(error).IsExecutionOutcomeUnknown);
-                    Assert.Equal(ConnectionState.Broken, connection.State);
-                }
-                else
-                {
-                    Assert.Equal(ConnectionState.Open, connection.State);
-                    if (stage <= 1) Assert.False(Assert.IsType<OceanBaseException>(error).IsExecutionOutcomeUnknown);
-                    else Assert.IsType<ProtocolException>(error);
-                }
-                command.Dispose();
-                if (stage < 3)
-                {
-                    using var after = connection.CreateCommand(); after.CommandText = "after failed procedure";
-                    Assert.Equal(1, await after.ExecuteNonQueryAsync());
-                }
-            }
-            finally { connection.Close(); server.Stop(); }
-            await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
 
         [Theory]
         [InlineData(false)]
@@ -411,5 +334,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

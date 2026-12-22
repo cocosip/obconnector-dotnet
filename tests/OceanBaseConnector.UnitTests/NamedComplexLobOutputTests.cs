@@ -8,17 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests;
 
-public sealed partial class TextCommandTests
-{
-    public static IEnumerable<object[]> NamedLobScalarOutputCases()
-    {
-        foreach (var asynchronous in new[] { false, true })
-            foreach (var kind in new[] { "text", "procedure", "function" })
-                foreach (var prepared in new[] { false, true })
-                    foreach (var failure in new[] { false, true })
-                        yield return new object[] { asynchronous, kind, prepared, failure };
-    }
-
+[Trait("Category", "Slow")] public sealed class TextCommandTests_NamedComplexLobOutputTests: TextCommandTests { 
     [Theory]
     [MemberData(nameof(NamedLobScalarOutputCases))]
     public async Task NamedLobInputAndScalarOutputPublishOnlyAfterSuccessfulTail(bool asynchronous, string kind, bool prepared, bool failure)

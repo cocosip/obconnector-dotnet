@@ -5,9 +5,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleLargeBinaryLiteralTests: TextCommandTests {         [Theory]
         [InlineData(false, false, 2001)]
         [InlineData(false, true, 2001)]
         [InlineData(true, false, 2001)]
@@ -49,5 +47,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

@@ -6,9 +6,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OperationTimeoutTests: TextCommandTests {         [Theory]
         [InlineData(false, "query")]
         [InlineData(true, "query")]
         [InlineData(false, "prepare")]
@@ -65,5 +63,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

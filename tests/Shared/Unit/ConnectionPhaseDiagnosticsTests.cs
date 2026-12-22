@@ -25,6 +25,7 @@ namespace OceanBaseConnector.UnitTests
             asynchronous ? connection.OpenAsync(token) : Task.Factory.StartNew(connection.Open, token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         private sealed class Capture : IDisposable
         {
+            private readonly string _scope = TestScope.Ensure();
             private readonly MeterListener _listener = new MeterListener { MeasurementsCompleted = (_, _) => { } };
             private readonly ConcurrentQueue<(double Value, string? Unit, KeyValuePair<string, object?>[] Tags)> _samples = new();
             internal (string Phase, string Outcome)[] Samples => _samples.Select(sample =>
@@ -41,7 +42,7 @@ namespace OceanBaseConnector.UnitTests
                 _listener.InstrumentPublished = (instrument, listener) =>
                 { if (instrument.Meter.Name == "OceanBaseConnector" && instrument.Name == MetricName) listener.EnableMeasurementEvents(instrument); };
                 _listener.SetMeasurementEventCallback<double>((instrument, value, tags, _) =>
-                    _samples.Enqueue((value, instrument.Unit, tags.ToArray())));
+                { if (TestScope.Is(_scope)) _samples.Enqueue((value, instrument.Unit, tags.ToArray())); });
                 _listener.Start();
             }
             internal void Clear() => _samples.Clear();

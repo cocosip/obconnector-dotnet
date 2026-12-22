@@ -280,6 +280,7 @@ namespace OceanBaseConnector.UnitTests
 
         private sealed class IoCapture : IDisposable
         {
+            private readonly string _scope = TestScope.Ensure();
             private readonly MeterListener _listener = new MeterListener();
             private readonly ConcurrentQueue<(double Seconds, string? Unit, Dictionary<string, object?> Tags)> _samples = new();
             internal (double Seconds, string? Unit, Dictionary<string, object?> Tags)[] Samples => _samples.ToArray();
@@ -289,7 +290,7 @@ namespace OceanBaseConnector.UnitTests
                 _listener.InstrumentPublished = (instrument, owner) =>
                 { if (instrument.Meter.Name == "OceanBaseConnector" && instrument.Name == "oceanbase.client.protocol.io.duration") owner.EnableMeasurementEvents(instrument); };
                 _listener.SetMeasurementEventCallback<double>((instrument, value, tags, _) =>
-                { _samples.Enqueue((value, instrument.Unit, tags.ToArray().ToDictionary(x => x.Key, x => x.Value))); OnSample?.Invoke(); });
+                { if (!TestScope.Is(_scope)) return; _samples.Enqueue((value, instrument.Unit, tags.ToArray().ToDictionary(x => x.Key, x => x.Value))); OnSample?.Invoke(); });
                 _listener.Start();
             }
             public void Dispose() => _listener.Dispose();

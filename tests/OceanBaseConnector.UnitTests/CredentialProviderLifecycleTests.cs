@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using OceanBaseConnector.Internal;
 using OceanBaseConnector.Internal.Session;
+using OceanBaseConnector.UnitTests.TestInfrastructure;
 using Xunit;
 
 namespace OceanBaseConnector.UnitTests
@@ -26,6 +27,7 @@ namespace OceanBaseConnector.UnitTests
             var retiring = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             using var release = new ManualResetEventSlim();
             var disposalThread = 0;
+            var scope = TestScope.Ensure();
             using var listener = new MeterListener
             {
                 InstrumentPublished = (instrument, owner) =>
@@ -36,6 +38,7 @@ namespace OceanBaseConnector.UnitTests
             };
             listener.SetMeasurementEventCallback<long>((_, value, _, _) =>
             {
+                if (!TestScope.Is(scope)) return;
                 if (value != -1 || Environment.CurrentManagedThreadId != Volatile.Read(ref disposalThread)) return;
                 retiring.TrySetResult();
                 Assert.True(release.Wait(TimeSpan.FromSeconds(10)));

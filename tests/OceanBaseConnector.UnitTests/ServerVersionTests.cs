@@ -39,9 +39,7 @@ namespace OceanBaseConnector.UnitTests
             => Assert.True(OceanBaseServerVersion.Parse("5.7.25-OceanBase 2.2.75") < new Version(2, 2, 76));
     }
 
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ServerVersionTests: TextCommandTests {         [Theory]
         [InlineData(false)] [InlineData(true)]
         public async Task PublicVersionAndSchemaUseIdentityRatherThanGreeting(bool asynchronous)
         {
@@ -58,5 +56,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

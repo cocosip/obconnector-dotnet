@@ -10,33 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> OraclePrepareExecuteResponseCases()
-        {
-            foreach (var async in new[] { false, true })
-                foreach (var sequential in new[] { false, true })
-                    foreach (var deprecated in new[] { false, true })
-                        foreach (var rows in new[] { false, true }) yield return new object[] { async, sequential, deprecated, rows };
-        }
-
-        private static byte[] OracleExecuteHeader(ushort parameters = 2, ushort columns = 1, uint flags = 4, bool rows = true)
-            => new byte[] { 0, 42, 0, 0, 0, (byte)columns, (byte)(columns >> 8), (byte)parameters, (byte)(parameters >> 8),
-                0, 0, 0, (byte)flags, (byte)(flags >> 8), (byte)(flags >> 16), (byte)(flags >> 24), rows ? (byte)1 : (byte)0 };
-
-        private static async Task OracleExecuteRows(PacketChannel channel, bool deprecated, bool rows = true, ushort parameters = 2)
-        {
-            await channel.WritePacketAsync(OracleExecuteHeader(parameters, rows ? (ushort)1 : (ushort)0, rows: rows));
-            for (var i = 0; i < parameters; i++) await channel.WritePacketAsync(Column("p", 253));
-            if (parameters != 0 && !deprecated) await channel.WritePacketAsync(Eof());
-            if (!rows) return;
-            await channel.WritePacketAsync(Column("value", 8));
-            if (!deprecated) await channel.WritePacketAsync(Eof());
-            await channel.WritePacketAsync(new byte[] { 0, 0, 42, 0, 0, 0, 0, 0, 0, 0 });
-            var end = deprecated ? Ok() : Eof(); if (deprecated) end[0] = 254;
-            await channel.WritePacketAsync(end);
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OraclePrepareExecuteResponseTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(OraclePrepareExecuteResponseCases))]
         public async Task OraclePrepareExecuteKeepsLeaseThroughTailAndReusesSession(bool async, bool sequential, bool deprecated, bool rows)
@@ -179,15 +153,6 @@ namespace OceanBaseConnector.UnitTests
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
 
-        private static async Task AssertOracleExecuteTransportClosed(PacketChannel channel)
-        {
-            channel.BeginCommand();
-            var error = await Record.ExceptionAsync(() => channel.ReadPacketAsync());
-            if (error is ProtocolException) Assert.Contains("Connection closed", error.Message);
-            else Assert.Equal(System.Net.Sockets.SocketError.ConnectionReset,
-                Assert.IsType<System.Net.Sockets.SocketException>(Assert.IsType<System.IO.IOException>(error).InnerException).SocketErrorCode);
-        }
-
         [Theory]
         [InlineData(false, false)] [InlineData(true, false)] [InlineData(false, true)] [InlineData(true, true)]
         public async Task OraclePrepareExecuteEarlyReaderCloseCannotReusePendingTail(bool async, bool sequential)
@@ -293,5 +258,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

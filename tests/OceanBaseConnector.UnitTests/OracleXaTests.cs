@@ -12,84 +12,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private const string OracleXaRecoverySql = "declare x DBMS_XA_XID_ARRAY := DBMS_XA_XID_ARRAY(); BEGIN x := DBMS_XA.XA_RECOVER(); ? := x; END;";
-
-        private static async Task OracleXaInitialize(PacketChannel channel)
-        {
-            await Query(channel, "set autocommit = 0");
-            await channel.WritePacketAsync(Ok(status: 0));
-        }
-
-        private static byte[] XaBytes(ByteCursor cursor) => cursor.ReadBytes((int)cursor.ReadLengthEncodedInteger());
-
-        private static async Task OracleXaRequest(PacketChannel channel, string operation, int? flag = null, bool previous = false,
-            int format = -2, byte[]? global = null, byte[]? branch = null)
-        {
-            if (previous) Assert.Equal(new byte[] { 25, 42, 0, 0, 0 }, await StatementCommand(channel, 25));
-            var cursor = new ByteCursor(await StatementCommand(channel, 0xa1));
-            Assert.Equal(0xa1, cursor.ReadUInt8()); Assert.Equal(0u, cursor.ReadUInt32());
-            Assert.Equal(0, cursor.ReadUInt8()); Assert.Equal(1u, cursor.ReadUInt32());
-            var sql = Encoding.UTF8.GetString(XaBytes(cursor));
-            Assert.Equal(operation == "RECOVER" ? OracleXaRecoverySql
-                : "select DBMS_XA.XA_" + operation + (flag.HasValue ? "(?, ?) from dual" : "(?) from dual"), sql);
-            Assert.Equal(flag.HasValue ? 2u : 1u, cursor.ReadUInt32());
-            Assert.Equal(operation == "RECOVER" ? 1 : 0, cursor.ReadUInt8()); Assert.Equal(1, cursor.ReadUInt8());
-            Assert.Equal(operation == "RECOVER" ? 6 : 160, cursor.ReadUInt16());
-            if (operation != "RECOVER")
-            {
-                Assert.Equal("SYS", Encoding.UTF8.GetString(XaBytes(cursor)));
-                Assert.Equal("DBMS_XA_XID", Encoding.UTF8.GetString(XaBytes(cursor)));
-                Assert.Equal(0, cursor.ReadUInt8());
-            }
-            if (flag.HasValue) Assert.Equal(operation == "COMMIT" ? 1 : 3, cursor.ReadUInt16());
-            if (operation != "RECOVER")
-            {
-                Assert.Equal(0, cursor.ReadUInt8());
-                Assert.Equal(format.ToString(CultureInfo.InvariantCulture), Encoding.ASCII.GetString(XaBytes(cursor)));
-                Assert.Equal(global ?? new byte[] { 0, 39, 255 }, XaBytes(cursor));
-                Assert.Equal(branch ?? Array.Empty<byte>(), XaBytes(cursor));
-                if (flag.HasValue) Assert.Equal(unchecked((uint)flag.Value), operation == "COMMIT" ? cursor.ReadUInt8() : cursor.ReadUInt32());
-            }
-            Assert.Equal(0u, cursor.ReadUInt32()); Assert.Equal(0u, cursor.ReadUInt32());
-            cursor.ReadUInt32(); Assert.Equal(0u, cursor.ReadUInt32()); Assert.False(cursor.HasRemaining);
-        }
-
-        private static async Task OracleXaScalarReply(PacketChannel channel, int parameterCount, long code = 0, bool tail = true, ushort tailStatus = 0, string? malformed = null, byte affected = 0)
-        {
-            await channel.WritePacketAsync(OracleExecuteHeader((ushort)parameterCount, 1, flags: 0));
-            await channel.WritePacketAsync(ComplexColumn("SYS", "DBMS_XA_XID"));
-            if (parameterCount == 2) await channel.WritePacketAsync(Column("flag", 3));
-            await channel.WritePacketAsync(Eof(0));
-            await channel.WritePacketAsync(Column("XA_RESULT", malformed == "text" ? (byte)253 : malformed == "fraction" ? (byte)246 : (byte)8)); await channel.WritePacketAsync(Eof(0));
-            var row = malformed == "null" ? new byte[] { 0, 4 }
-                : malformed == "fraction" ? new byte[] { 0, 0, 3, 49, 46, 53 }
-                : malformed == "text" ? new byte[] { 0, 0, 1, 48 }
-                : new byte[] { 0, 0 }.Concat(BitConverter.GetBytes(code)).ToArray();
-            if (malformed != "missing") await channel.WritePacketAsync(row);
-            if (malformed == "multiple") await channel.WritePacketAsync(row);
-            if (malformed == "null" || malformed == "text" || malformed == "fraction" || malformed == "wide" || malformed == "multiple")
-            { Assert.Equal(0, await channelStreamRead(channel)); return; }
-            await channel.WritePacketAsync(Eof(0));
-            if (tail) await channel.WritePacketAsync(new byte[] { 0, (byte)(malformed == "affected" ? 2 : affected), (byte)(malformed == "insert" ? 1 : 0), (byte)tailStatus, (byte)(tailStatus >> 8), 0, 0 });
-        }
-
-        private static async Task OracleXaRecoveryReply(PacketChannel channel, byte[] collection, bool tail = true, string? malformed = null, ushort tailStatus = 0, byte affected = 0)
-        {
-            await channel.WritePacketAsync(OracleExecuteHeader(1, 1, flags: 4));
-            await channel.WritePacketAsync(ComplexColumn("SYS", "DBMS_XA_XID_ARRAY")); await channel.WritePacketAsync(Eof(0));
-            await channel.WritePacketAsync(ComplexColumn("SYS", malformed == "type" ? "OTHER" : "DBMS_XA_XID_ARRAY"));
-            if (malformed == "type") { Assert.Equal(0, await channelStreamRead(channel)); return; }
-            await channel.WritePacketAsync(Eof(0));
-            var row = malformed == "null" ? new byte[] { 0, 4 } : new byte[] { 0, 0 }.Concat(collection).ToArray();
-            if (malformed != "missing") await channel.WritePacketAsync(row);
-            if (malformed == "members") { Assert.Equal(0, await channelStreamRead(channel)); return; }
-            if (malformed == "multiple") { await channel.WritePacketAsync(row); Assert.Equal(0, await channelStreamRead(channel)); return; }
-            await channel.WritePacketAsync(Eof(0));
-            if (tail) await channel.WritePacketAsync(new byte[] { 0, affected, 0, (byte)tailStatus, (byte)(tailStatus >> 8), 0, 0 });
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleXaTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)]
         [InlineData(true, false)]
@@ -491,22 +414,6 @@ namespace OceanBaseConnector.UnitTests
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
 
-        // Independent wire fixture: result bitmaps reserve two bits at both nesting levels.
-        private static byte[] OracleXaCollection(string? format, byte[]? global, byte[]? branch, int count = 1, bool nullElement = false)
-        {
-            using var bytes = new MemoryStream(); using var writer = new BinaryWriter(bytes);
-            if (count < 251) writer.Write((byte)count); else { writer.Write((byte)252); writer.Write((ushort)count); }
-            var bitmap = new byte[(count + 9) / 8]; if (nullElement) bitmap[0] = 4; writer.Write(bitmap);
-            for (var i = 0; i < count; i++)
-            {
-                if (i == 0 && nullElement) continue;
-                writer.Write((byte)((format == null ? 4 : 0) | (global == null ? 8 : 0) | (branch == null ? 16 : 0)));
-                foreach (var field in new[] { format == null ? null : Encoding.ASCII.GetBytes(format), global, branch })
-                    if (field != null) { writer.Write((byte)field.Length); writer.Write(field); }
-            }
-            return bytes.ToArray();
-        }
-
         [Theory]
         [InlineData(int.MinValue, false)]
         [InlineData(-2, true)]
@@ -640,5 +547,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); first.Stop(); second.Stop(); }
             await first.Completion.WaitAsync(TimeSpan.FromSeconds(10)); await second.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

@@ -11,9 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_LobMutationTests: TextCommandTests {         [Theory]
         [InlineData(false)] [InlineData(true)]
         public async Task LobReadSnapshotsInlineBytesOnlyAfterReservingTheSession(bool character)
         {
@@ -57,17 +55,6 @@ namespace OceanBaseConnector.UnitTests
             }
             finally { connection.Close(); opening?.Join(TimeSpan.FromSeconds(5)); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
-        private static async Task LobMutationReply(PacketChannel channel, byte type, byte[]? locator, bool error = false, int parameters = 4, bool rejectOutput = false)
-        {
-            await channel.WritePacketAsync(OracleExecuteHeader((ushort)parameters, 1, 4));
-            for (var i = 0; i < parameters; i++) await channel.WritePacketAsync(Column("p" + i, 253));
-            await channel.WritePacketAsync(Eof()); await channel.WritePacketAsync(Column("lob", type));
-            await channel.WritePacketAsync(Eof());
-            await channel.WritePacketAsync(locator == null ? new byte[] { 0, 4 } : new byte[] { 0, 0 }.Concat(WithLength(locator)).ToArray());
-            if (rejectOutput) { Assert.Equal(0, await channelStreamRead(channel)); return; }
-            await channel.WritePacketAsync(Eof()); await channel.WritePacketAsync(error ? Error() : Ok());
         }
 
         [Theory]
@@ -316,5 +303,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

@@ -9,9 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_MultiStatementStreamTests: TextCommandTests {         [Theory]
         [InlineData(false, false, 0)]
         [InlineData(false, true, 0)]
         [InlineData(true, false, 0)]
@@ -182,7 +180,7 @@ namespace OceanBaseConnector.UnitTests
                 using var busy = connection.CreateCommand(); busy.CommandText = "after canceled stream";
                 Assert.Throws<InvalidOperationException>(() => busy.ExecuteNonQuery());
                 if (cancellation == "caller") caller.Cancel(); else if (cancellation == "command") command.Cancel();
-                else await Task.Delay(1200);
+                else await Task.Delay(250);
                 if (!cooperative)
                 {
                     Assert.False(pending.IsCompleted); Assert.Throws<InvalidOperationException>(() => busy.ExecuteNonQuery()); release.SetResult();
@@ -307,20 +305,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-
-        private sealed class EqualMultiStream : MemoryStream
-        {
-            internal EqualMultiStream(byte value) : base(new[] { value }) { }
-            public override bool Equals(object? obj) => obj is EqualMultiStream;
-            public override int GetHashCode() => 0;
-        }
-
-        private sealed class InvalidMultiStream : MemoryStream
-        {
-            private readonly int _count;
-            internal InvalidMultiStream(int count) { _count = count; }
-            public override int Read(byte[] buffer, int offset, int count) => _count;
-            public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) => Task.FromResult(_count);
-        }
-    }
+}
 }

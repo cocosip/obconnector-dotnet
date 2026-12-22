@@ -10,16 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> PooledXaPhases()
-        {
-            foreach (var oracle in new[] { false, true })
-                foreach (var asynchronous in new[] { false, true })
-                    foreach (var phase in new[] { "idle", "active", "ended", "suspended", "prepared", "committed", "rolledback" })
-                        yield return new object[] { oracle, asynchronous, phase };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_PooledXaIsolationTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(PooledXaPhases))]
         public async Task DedicatedXaSessionIsDestroyedInEveryPhaseBeforePoolReplacement(bool oracle, bool asynchronous, string phase)
@@ -124,5 +115,5 @@ namespace OceanBaseConnector.UnitTests
                 }
             }
         }
-    }
+}
 }

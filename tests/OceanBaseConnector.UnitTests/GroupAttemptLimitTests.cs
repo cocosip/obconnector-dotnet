@@ -11,6 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
+    [Trait("Category", "Slow")]
     public sealed class GroupAttemptLimitTests
     {
         [Theory]
@@ -139,8 +140,7 @@ namespace OceanBaseConnector.UnitTests
         [MemberData(nameof(TransportCases))]
         public async Task LocalLimitAdvancesToHealthyGroupBeforeThresholdAndPrewarms(bool ocp, bool asynchronous, bool pooled)
         {
-            using var refused = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            refused.Bind(new IPEndPoint(IPAddress.Loopback, 0)); var port = ((IPEndPoint)refused.LocalEndPoint!).Port;
+            using var refused = FastRefused.Bind(); var port = ((IPEndPoint)refused.LocalEndPoint!).Port;
             await using var server = new CredentialServer(ProtocolFixture.Load("initial-handshake-oceanbase").Payload, oracle: false);
             string Tns() => AddLimit(GroupBlacklistFixture.Tns(port, server.Port, cap: 6), false, 1);
             string Json() => AddLimit(GroupBlacklistFixture.Json(port, server.Port, cap: 6), true, 1);

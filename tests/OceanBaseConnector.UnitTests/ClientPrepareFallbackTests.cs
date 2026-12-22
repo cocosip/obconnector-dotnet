@@ -7,11 +7,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static byte[] UnsupportedPrepare(int code = 1295, string state = "HY000")
-            => new byte[] { 255, (byte)code, (byte)(code >> 8), 35, (byte)state[0], (byte)state[1], (byte)state[2], (byte)state[3], (byte)state[4], 115 };
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ClientPrepareFallbackTests: TextCommandTests { 
         [Theory]
         [InlineData(false, OceanBaseDbType.NChar, "unsupported")]
         [InlineData(true, OceanBaseDbType.NChar, "unsupported")]
@@ -273,5 +269,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

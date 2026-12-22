@@ -11,17 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> TransactionResponseLossRows()
-        {
-            foreach (var oracle in new[] { false, true })
-                foreach (var asynchronous in new[] { false, true })
-                    foreach (var commit in new[] { false, true })
-                        foreach (var partial in new[] { false, true })
-                            yield return new object[] { oracle, asynchronous, commit, partial };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_PooledTransactionResponseLossTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(TransactionResponseLossRows))]
         public async Task LostTransactionEndResponseDiscardsSessionAndLateCleanupPreservesReplacement(bool oracle, bool asynchronous, bool commit, bool partial)
@@ -84,5 +74,5 @@ namespace OceanBaseConnector.UnitTests
                 return channel;
             }
         }
-    }
+}
 }

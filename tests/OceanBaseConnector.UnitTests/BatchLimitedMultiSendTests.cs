@@ -11,39 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> LimitedMultiSendCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var limit in new[] { CommandBehavior.SingleRow, CommandBehavior.SingleResult, CommandBehavior.SingleRow | CommandBehavior.SingleResult })
-                    foreach (var sequential in new[] { false, true })
-                        yield return new object[] { asynchronous, limit, sequential, 2 };
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var advance in new[] { 0, 1 })
-                    yield return new object[] { asynchronous, CommandBehavior.SingleRow, true, advance };
-        }
-
-        private static async Task LimitedMultiSendPrepare(PacketChannel channel)
-        {
-            await StatementCommand(channel, 22); await channel.WritePacketAsync(UnsupportedPrepare());
-            await StatementCommand(channel, 22); await Prepared(channel, 90, 0, columns: 1);
-            await StatementCommand(channel, 22); await Prepared(channel, 91, 0);
-        }
-
-        private static async Task LimitedMultiSendGroup(PacketChannel channel)
-        {
-            channel.BeginCommand(); await Query(channel, "select prefix");
-            Assert.Equal(90, (await StatementCommand(channel, 23))[1]);
-        }
-
-        private static async Task LimitedMultiSendHiddenReply(PacketChannel channel)
-        {
-            channel.BeginResponse(); await channel.WritePacketAsync(new byte[] { 1 });
-            await channel.WritePacketAsync(Column("hidden", 253)); await channel.WritePacketAsync(Eof());
-            await channel.WritePacketAsync(new byte[] { 0, 0, 1, 120 }); await channel.WritePacketAsync(Eof());
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchLimitedMultiSendTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false, false)] [InlineData(true, false, false)]
         [InlineData(false, true, false)] [InlineData(true, true, false)]
@@ -294,5 +262,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

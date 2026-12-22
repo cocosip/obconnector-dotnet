@@ -8,45 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> BatchReturningCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var api in new[] { "nonquery", "scalar", "reader", "singleRow", "singleResult" })
-                    foreach (var inputOutput in new[] { false, true })
-                        yield return new object[] { asynchronous, api, inputOutput };
-        }
-
-        private static OceanBaseParameter BatchReturningItem(System.Data.Common.DbBatch batch, long input, bool inputOutput = false)
-        {
-            var item = BatchItem(batch, "insert into t values (:input) returning id into :output");
-            item.Parameters.Add(new OceanBaseParameter { ParameterName = "input", Value = input });
-            var output = new OceanBaseParameter { ParameterName = "output", DbType = DbType.Int64,
-                Direction = inputOutput ? ParameterDirection.InputOutput : ParameterDirection.Output, Value = -1L };
-            item.Parameters.Add(output); return output;
-        }
-
-        private static async Task BatchReturningRequest(PacketChannel channel, long input, bool inputOutput = false, uint id = 0, long oldValue = -1)
-        {
-            var parameters = new byte[] { inputOutput ? (byte)0 : (byte)2, 1, 8, 0, inputOutput ? (byte)8 : (byte)6, 0 }
-                .Concat(BitConverter.GetBytes(input));
-            if (inputOutput) parameters = parameters.Concat(BitConverter.GetBytes(oldValue));
-            Assert.Equal(OraclePrepareExecutePacket.Build(id, "insert into t values (?) returning id into ?", 2, parameters.ToArray()),
-                await StatementCommand(channel, 0xa1));
-        }
-
-        private static async Task BatchReturningReply(PacketChannel channel, byte id, long? value, bool tail = true, uint flags = 4, bool extraRow = false)
-        {
-            channel.BeginResponse(); var header = OracleExecuteHeader(flags: flags); header[1] = id;
-            await channel.WritePacketAsync(header);
-            await channel.WritePacketAsync(Column("in", 8)); await channel.WritePacketAsync(Column("out", 8));
-            await channel.WritePacketAsync(Eof()); await channel.WritePacketAsync(Column("value", 8)); await channel.WritePacketAsync(Eof());
-            await channel.WritePacketAsync(value.HasValue ? new byte[] { 0, 0 }.Concat(BitConverter.GetBytes(value.Value)).ToArray() : new byte[] { 0, 4 });
-            if (extraRow) await channel.WritePacketAsync(new byte[] { 0, 0 }.Concat(BitConverter.GetBytes(99L)).ToArray());
-            await channel.WritePacketAsync(Eof()); if (tail) await channel.WritePacketAsync(Ok(1));
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchReturningMultiSendTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(BatchReturningCases))]
         public async Task BatchMultiSendReturningPublishesEachCompletedResponse(bool asynchronous, string api, bool inputOutput)
@@ -261,5 +223,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

@@ -8,9 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_TemporaryLobLifecycleTests: TextCommandTests {         [Theory]
         [InlineData(false, false)] [InlineData(true, false)] [InlineData(false, true)] [InlineData(true, true)]
         public async Task OpeningIdentityFailureClosesAndOldLobVersionKeepsSessionUsable(bool async, bool rejected)
         {
@@ -157,5 +155,5 @@ namespace OceanBaseConnector.UnitTests
             await first.Completion.WaitAsync(TimeSpan.FromSeconds(10));
             if (second != null) await second.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

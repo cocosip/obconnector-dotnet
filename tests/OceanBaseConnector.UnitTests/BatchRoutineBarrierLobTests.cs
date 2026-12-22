@@ -7,9 +7,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchRoutineBarrierLobTests: TextCommandTests {         [Theory]
         [InlineData(false, false)] [InlineData(true, false)]
         [InlineData(false, true)] [InlineData(true, true)]
         public async Task OwnedRoutineBarrierRetainsLobOutputsUntilBatchDisposal(bool asynchronous, bool scalar)
@@ -179,5 +177,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

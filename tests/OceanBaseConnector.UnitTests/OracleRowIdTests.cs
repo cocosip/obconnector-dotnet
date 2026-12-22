@@ -8,16 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> OracleRowIdReaderCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var binary in new[] { false, true })
-                    foreach (var sequential in new[] { false, true })
-                        yield return new object[] { asynchronous, binary, sequential };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleRowIdTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(OracleRowIdReaderCases))]
         public Task OracleRowIdPublicReadersPreserveTextEmptyNullAndReuse(bool asynchronous, bool binary, bool sequential)
@@ -60,5 +51,5 @@ namespace OceanBaseConnector.UnitTests
             Assert.Throws<NotSupportedException>(() => column.FieldType);
             Assert.Throws<NotSupportedException>(() => column.Decode(Array.Empty<byte>()));
         }
-    }
+}
 }

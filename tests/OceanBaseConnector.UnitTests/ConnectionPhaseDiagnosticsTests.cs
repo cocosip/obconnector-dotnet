@@ -17,7 +17,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    [Collection("Driver diagnostics")]
+    [Trait("Category", "Slow")]
     public sealed partial class ConnectionPhaseDiagnosticsTests
     {
         private static CredentialServer Server() => new CredentialServer(ProtocolFixture.Load("initial-handshake-oceanbase").Payload,
@@ -187,8 +187,9 @@ namespace OceanBaseConnector.UnitTests
             listener.InstrumentPublished = (instrument, owner) =>
             { if (instrument.Meter.Name == "OceanBaseConnector" && instrument.Name == MetricName) owner.EnableMeasurementEvents(instrument); };
             var called = 0;
+            var scope = TestScope.Ensure();
             listener.SetMeasurementEventCallback<double>((_, _, _, _) =>
-            { Interlocked.Increment(ref called); Activity.Current = null; throw new InvalidOperationException("private-listener-token"); });
+            { if (!TestScope.Is(scope)) return; Interlocked.Increment(ref called); Activity.Current = null; throw new InvalidOperationException("private-listener-token"); });
             listener.Start(); using var connection = new OceanBaseConnection(Configuration(server.Port));
             await Open(connection, asynchronous); Assert.Equal(ConnectionState.Open, connection.State);
             Assert.Equal(4, called); Assert.Same(parent, Activity.Current);
@@ -255,8 +256,10 @@ namespace OceanBaseConnector.UnitTests
             { if (instrument.Meter.Name == "OceanBaseConnector" && instrument.Name == "oceanbase.client.pool.waiters") owner.EnableMeasurementEvents(instrument); };
             var waitLifetime = new Stopwatch();
             var beforeCleanup = TimeSpan.Zero;
+            var scope = TestScope.Ensure();
             cleanupListener.SetMeasurementEventCallback<long>((_, value, _, _) =>
             {
+                if (!TestScope.Is(scope)) return;
                 if (value != -1) return;
                 beforeCleanup = waitLifetime.Elapsed;
                 Thread.Sleep(500);

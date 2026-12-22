@@ -15,9 +15,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_MultiAddressTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)]
         [InlineData(true, false)]
@@ -181,7 +179,7 @@ namespace OceanBaseConnector.UnitTests
                 Assert.Equal(1, await command.ExecuteNonQueryAsync());
                 connection.Close();
                 await second.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-                first.Listen(1);
+                FastRefused.Recover(first);
                 primaryServing = Task.Run(async () =>
                 {
                     using var accepted = await first.AcceptAsync();
@@ -280,7 +278,7 @@ namespace OceanBaseConnector.UnitTests
             Assert.True(timer.Elapsed < TimeSpan.FromSeconds(4), timer.Elapsed.ToString());
             Assert.Equal(ConnectionState.Closed, connection.State);
         }
-    }
+}
 
     public sealed class MultiAddressOptionsTests
     {

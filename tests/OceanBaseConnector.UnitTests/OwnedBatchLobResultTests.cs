@@ -10,16 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> OwnedLobResultCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var multiSend in new[] { false, true })
-                    foreach (var character in new[] { false, true })
-                        yield return new object[] { asynchronous, multiSend, character };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OwnedBatchLobResultTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(OwnedLobResultCases))]
         public async Task OwnedBatchScalarRetainsItsLobUntilBatchDisposal(bool asynchronous, bool multiSend, bool character)
@@ -138,5 +129,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

@@ -6,39 +6,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> ResultCharacterSets()
-        {
-            foreach (var (ids, text, hex, width) in new[]
-            {
-                (new ushort[] { 11, 65, 331, 346, 361 }, "ASCII\0  ", "4153434949002020", 1),
-                (new ushort[] { 3, 69, 338, 353, 368 }, "\u0080\u009f¤ŒŸœÿ\0  ", "809FA8D7DDF7FD002020", 1),
-                (new ushort[] { 18, 89, 332, 347, 362 }, "\u0080\u009fกฺ฿๛\0  ", "809FA1DADFFB002020", 1),
-                (new ushort[] { 19, 85 }, "한글\0  ", "C7D1B1DB002020", 2),
-                (new ushort[] { 4, 80 }, "Çøı\0  ", "809BD5002020", 1),
-                (new ushort[] { 6, 72 }, "À₤Ÿ\0  ", "A1AFEE002020", 1),
-                (new ushort[] { 39, 53 }, "Ä€ﬁ\0  ", "80DBDE002020", 1),
-                (new ushort[] { 10, 82 }, "ÉÄÖÅÜéäöåü\0  ", "405B5C5D5E607B7C7D7E002020", 1),
-                (new ushort[] { 13, 88, 334, 349, 364 }, "日本語ｶﾅ\\〜‖−¢£¬\0  ", "93FA967B8CEAB6C5815F81608161817C8191819281CA002020", 2),
-                (new ushort[] { 1, 84, 335, 350, 365 }, "中•∼¥ヾぁЁ①\0  ", "A4A4A145A1E3A244C6A1C6A5C7B3C7E9002020", 2),
-                (new ushort[] { 152, 336, 351, 366 }, "\uf308\uf30aĀ\uffed中\0  ", "884588478856F9FEA4A4002020", 2),
-                (new ushort[] { 153, 337, 352, 367 }, "\U0002010c\U000200d1Ā\uffed中\0  ", "884588478856F9FEA4A4002020", 2),
-                (new ushort[] { 5, 8, 15, 31, 47, 48, 49, 94, 329, 344, 359 }, "é€‘Ÿ\0  ", "E980919F002020", 1),
-                (new ushort[] { 24, 86 }, "中文丨\0  ", "D6D0CEC4D8AD002020", 2),
-                (new ushort[] { 28, 87, 326, 341, 356 }, "中文\0  ", "D6D0CEC4002020", 2),
-                (new ushort[] { 248, 249, 251, 328, 343, 358 }, "中文😀\0  ", "D6D0CEC49439FC36002020", 4),
-                (new ushort[] { 216, 217, 218, 219, 220, 221, 222, 330, 345, 360 }, "ḿ\ue7c7龴\ue81e\ufe10\ue78d中😀\0  ", "A8BC8135F437FE5982359037A6D984318236D6D09439FC36002020", 4),
-                (new ushort[] { 54, 55, 101, 102, 124, 327, 342, 357 }, "\ufeff中😀\0  ", "FEFF4E2DD83DDE00000000200020", 4),
-                (new ushort[] { 56, 62, 333, 348, 363 }, "\ufeff中😀\0  ", "FFFE2D4E3DD800DE000020002000", 4),
-                (new ushort[] { 33, 83, 192, 215 }, "中é  ", "E4B8ADC3A92020", 3),
-                (new ushort[] { 45, 46, 224, 225, 234, 245, 246, 247, 255, 271, 273, 277, 294, 296, 300, 303, 323, 325, 340, 355 }, "中é😀  ", "E4B8ADC3A9F09F98802020", 4),
-            })
-                foreach (var id in ids)
-                    foreach (var mode in new[] { OceanBaseCompatibilityMode.MySql, OceanBaseCompatibilityMode.Oracle })
-                        yield return new object[] { id, text, hex, width, mode };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_CharacterSetTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(ResultCharacterSets))]
         public void ResultCharsetPreservesExactBytesAndSchema(ushort collation, string text, string hex, int width, OceanBaseCompatibilityMode mode)
@@ -212,5 +180,5 @@ namespace OceanBaseConnector.UnitTests
                 Assert.Equal(expected, new string(buffer, 0, expected.Length));
             }
         }
-    }
+}
 }

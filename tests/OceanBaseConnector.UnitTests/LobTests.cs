@@ -10,31 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static string LobConfiguration(int port) => Configuration(port) + ";Use Oracle Prepare Execute=true;Use Lob Locators=true";
-        private static byte[] InlineLob(byte[] data)
-        {
-            var result = new byte[40 + data.Length];
-            System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(result, 0x4c4f4221);
-            result[4] = 1; result[28] = 1;
-            System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(36), (uint)data.Length);
-            data.CopyTo(result, 40); return result;
-        }
-        private static byte[] ExternalLob(int length)
-        {
-            var result = new byte[92];
-            new byte[] { 1, 132, 1, 0, 2, 1, 0, 0, 1, 129, 0, 0 }.CopyTo(result, 0);
-            System.Buffers.Binary.BinaryPrimitives.WriteInt64LittleEndian(result.AsSpan(28), length); return result;
-        }
-        private static async Task LobQueryReply(PacketChannel channel, byte type, byte[] locator)
-        {
-            await Query(channel, "select lob_value");
-            await channel.WritePacketAsync(new byte[] { 1 }); await channel.WritePacketAsync(Column("lob", type));
-            await channel.WritePacketAsync(Eof()); await channel.WritePacketAsync(WithLength(locator));
-            await channel.WritePacketAsync(Eof()); channel.BeginCommand();
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_LobTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false, false)]
         [InlineData(true, false, false)]
@@ -179,21 +155,5 @@ namespace OceanBaseConnector.UnitTests
             }
             await newServer.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-
-        private static async Task LobReadReply(PacketChannel channel, int amount, byte[] chunk, bool character, string? number = null, byte precision = 38)
-        {
-            await channel.WritePacketAsync(OracleExecuteHeader(4, 2, 4));
-            for (var i = 0; i < 4; i++) await channel.WritePacketAsync(Column("p" + i, 253));
-            await channel.WritePacketAsync(Eof());
-            var amountColumn = Column("amount", number == null ? (byte)8 : (byte)246); amountColumn[amountColumn.Length - 2] = precision;
-            var decimalPoint = number?.IndexOf('.') ?? -1;
-            if (decimalPoint >= 0) amountColumn[amountColumn.Length - 3] = checked((byte)(number!.Length - decimalPoint - 1));
-            await channel.WritePacketAsync(amountColumn);
-            await channel.WritePacketAsync(Column("buffer", character ? (byte)253 : (byte)203, character ? (ushort)45 : (ushort)63));
-            await channel.WritePacketAsync(Eof());
-            var row = new MemoryStream(); row.Write(new byte[] { 0, 0 });
-            row.Write(number == null ? BitConverter.GetBytes((long)amount) : WithLength(Encoding.ASCII.GetBytes(number))); row.Write(WithLength(chunk));
-            await channel.WritePacketAsync(row.ToArray()); await channel.WritePacketAsync(Eof()); await channel.WritePacketAsync(Ok());
-        }
-    }
+}
 }

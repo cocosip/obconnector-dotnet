@@ -7,9 +7,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchComplexResultTests: TextCommandTests {         [Theory]
         [InlineData(false, false, "reader")] [InlineData(true, false, "reader")]
         [InlineData(false, true, "reader")] [InlineData(true, true, "reader")]
         [InlineData(false, false, "sequential")] [InlineData(true, false, "sequential")]
@@ -207,5 +205,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

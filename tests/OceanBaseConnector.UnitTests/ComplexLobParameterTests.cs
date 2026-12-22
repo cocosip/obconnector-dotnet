@@ -9,9 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Fact]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ComplexLobParameterTests: TextCommandTests {         [Fact]
         public void NamedBlobObjectPayloadPreservesRawBytesAtEachObjectLevel()
         {
             var blob = new Internal.Values.ComplexType(210);
@@ -50,15 +48,6 @@ namespace OceanBaseConnector.UnitTests
             object?[] invalid = nested ? new object?[] { new object?[] { "\ud800" } } : new object?[] { "\ud800" };
             Assert.Throws<EncoderFallbackException>(() => Internal.Values.ComplexValueCodec.EncodeParameter(layout, invalid,
                 OceanBaseCompatibilityMode.Oracle, clientEncoding: ClientCharacterSet.Parse(charset)));
-        }
-
-        public static IEnumerable<object[]> ComplexLobInputCases()
-        {
-            foreach (var scalar in new[] { "BLOB", "CLOB" })
-                foreach (var shape in new[] { "object", "collection", "array", "nested" })
-                    foreach (var asynchronous in new[] { false, true })
-                        foreach (var prepareExecute in new[] { false, true })
-                            yield return new object[] { scalar, shape, asynchronous, prepareExecute };
         }
 
         [Theory]
@@ -357,5 +346,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

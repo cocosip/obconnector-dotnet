@@ -8,9 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchXmlResultTests: TextCommandTests {         [Theory]
         [InlineData("", false)] [InlineData("SYS", false)]
         [InlineData("", true)] [InlineData("sys", true)]
         public void BatchMultiSendXmlUsesExistingStringCodec(string owner, bool binary)
@@ -132,5 +130,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

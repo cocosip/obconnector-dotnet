@@ -12,19 +12,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> CloseTransactionLogCases()
-        {
-            foreach (var oracle in new[] { false, true })
-                foreach (var asynchronous in new[] { false, true })
-                    foreach (var otherBorrower in new[] { false, true })
-                        foreach (var openAsync in new[] { false, true })
-                            foreach (var fault in new[] { 0, 1, 2 })
-                                foreach (var wait in new[] { 0, 1 })
-                                    yield return new object[] { oracle, asynchronous, otherBorrower, openAsync, fault, wait };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_CloseTransactionLogTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(CloseTransactionLogCases))]
         public async Task CloseTransactionLoggerReopensOnlyAfterCapturedPoolCleanup(bool oracle, bool asynchronous, bool otherBorrower, bool openAsync, int fault, int wait)
@@ -126,5 +114,5 @@ namespace OceanBaseConnector.UnitTests
                 stop.Cancel(); server.Stop(); await server.Completion;
             }
         }
-    }
+}
 }

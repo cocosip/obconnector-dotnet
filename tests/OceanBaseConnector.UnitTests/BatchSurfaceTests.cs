@@ -6,9 +6,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Fact]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchSurfaceTests: TextCommandTests {         [Fact]
         public void BatchCollectionsEnforceOwnershipAndReleaseRemovedCommands()
         {
             using var one = new OceanBaseBatch(); using var two = new OceanBaseBatch();
@@ -67,5 +65,5 @@ namespace OceanBaseConnector.UnitTests
             finally { server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

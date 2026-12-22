@@ -11,9 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchInsertRewriteTests: TextCommandTests {         [Theory]
         [InlineData("INSERT INTO t(v) VALUES (?)", "INSERT INTO t(v) VALUES (?),(?)")]
         [InlineData("/*before*/ insert into `db`.`t` (`v`) values (coalesce(?, '?'), 'it''s'); -- end", "/*before*/ insert into `db`.`t` (`v`) values (coalesce(?, '?'), 'it''s'),(coalesce(?, '?'), 'it''s') -- end")]
         [InlineData("insert into t values (1, /*?*/ ?) #end", "insert into t values (1, /*?*/ ?),(1, /*?*/ ?) #end")]
@@ -42,13 +40,6 @@ namespace OceanBaseConnector.UnitTests
         [InlineData("insert into ? values (?)")]
         [InlineData("insert into t values (?) ;;")]
         public void BatchInsertRewriteFallsBackForUnsafeShapes(string sql) => Assert.Null(RewriteShape(sql));
-
-        private static object? RewriteShape(string sql)
-        {
-            var type = typeof(OceanBaseBatch).Assembly.GetType("OceanBaseConnector.Internal.Sql.MySqlInsertRewrite");
-            Assert.NotNull(type);
-            return type.GetMethod("TryParse", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, new object[] { sql, CancellationToken.None });
-        }
 
         [Fact]
         public void BatchInsertRewriteIsExplicitAndDefaultsOff()
@@ -97,5 +88,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

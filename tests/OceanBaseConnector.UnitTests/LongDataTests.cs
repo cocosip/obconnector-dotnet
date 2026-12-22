@@ -9,9 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_LongDataTests: TextCommandTests {         [Theory]
         [InlineData(false, 0)]
         [InlineData(true, 0)]
         [InlineData(false, 20000)]
@@ -244,38 +242,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(20));
         }
-
-        private sealed class LongDataSource : Stream
-        {
-            private readonly int _length;
-            private readonly bool _asynchronous;
-            internal LongDataSource(int length, bool asynchronous) { _length = length; _asynchronous = asynchronous; }
-            internal int BytesRead { get; private set; }
-            internal bool WasDisposed { get; private set; }
-            internal Action<int>? BeforeRead { get; set; }
-            internal Func<CancellationToken, Task>? BeforeReadAsync { get; set; }
-            internal int ChunkSize { get; set; } = 3011;
-            public override bool CanRead => !WasDisposed;
-            public override bool CanSeek => false;
-            public override bool CanWrite => false;
-            public override long Length => throw new InvalidOperationException("Length must not be read.");
-            public override long Position { get => throw new InvalidOperationException(); set => throw new InvalidOperationException(); }
-            private int Fill(byte[] buffer, int offset, int count)
-            {
-                BeforeRead?.Invoke(BytesRead);
-                Assert.InRange(count, 1, 8192);
-                var size = Math.Min(Math.Min(count, ChunkSize), _length - BytesRead);
-                for (var i = 0; i < size; i++) buffer[offset + i] = (byte)((BytesRead + i) % 251);
-                BytesRead += size; return size;
-            }
-            public override int Read(byte[] buffer, int offset, int count) { Assert.False(_asynchronous); return Fill(buffer, offset, count); }
-            public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
-            { Assert.True(_asynchronous); if (BeforeReadAsync != null) await BeforeReadAsync(cancellationToken); cancellationToken.ThrowIfCancellationRequested(); return Fill(buffer, offset, count); }
-            protected override void Dispose(bool disposing) { WasDisposed = true; base.Dispose(disposing); }
-            public override void Flush() => throw new NotSupportedException();
-            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-            public override void SetLength(long value) => throw new NotSupportedException();
-            public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        }
-    }
+}
 }

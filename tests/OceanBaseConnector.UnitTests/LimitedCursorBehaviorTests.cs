@@ -6,17 +6,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> LimitedCursorPageCases()
-        {
-            foreach (var behavior in new[] { CommandBehavior.SingleRow, CommandBehavior.SingleResult, CommandBehavior.SingleRow | CommandBehavior.SingleResult })
-                foreach (var asynchronous in new[] { false, true })
-                    foreach (var deprecated in new[] { false, true })
-                        foreach (var sequential in new[] { false, true })
-                            yield return new object[] { behavior, asynchronous, deprecated, sequential };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_LimitedCursorBehaviorTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(LimitedCursorPageCases))]
         public Task RefCursorResultLimitsDrainPagesAndKeepParentOwnership(CommandBehavior behavior, bool asynchronous, bool deprecated, bool sequential)
@@ -26,14 +16,6 @@ namespace OceanBaseConnector.UnitTests
         [MemberData(nameof(LimitedCursorPageCases))]
         public Task RefCursorResultLimitsAdvanceWithoutReadingAndDrainEveryPage(CommandBehavior behavior, bool asynchronous, bool deprecated, bool sequential)
             => ReadRefCursorPagesAndRelease(asynchronous, deprecated, sequential, behavior: behavior, advanceWithoutRead: true);
-
-        public static IEnumerable<object[]> LimitedCursorEmptyCases()
-        {
-            foreach (var behavior in new[] { CommandBehavior.SingleRow, CommandBehavior.SingleResult, CommandBehavior.SingleRow | CommandBehavior.SingleResult })
-                foreach (var asynchronous in new[] { false, true })
-                    foreach (var deprecated in new[] { false, true })
-                        yield return new object[] { behavior, asynchronous, deprecated };
-        }
 
         [Theory]
         [MemberData(nameof(LimitedCursorEmptyCases))]
@@ -77,24 +59,10 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
         }
 
-        public static IEnumerable<object[]> LimitedCursorFaultCases()
-        {
-            foreach (var behavior in new[] { CommandBehavior.SingleRow, CommandBehavior.SingleResult, CommandBehavior.SingleRow | CommandBehavior.SingleResult })
-                foreach (var kind in new[] { "error", "no-progress", "extra-row", "changed-metadata" })
-                    yield return new object[] { behavior, kind };
-        }
-
         [Theory]
         [MemberData(nameof(LimitedCursorFaultCases))]
         public Task RefCursorResultLimitsSurfaceHiddenFetchFailures(CommandBehavior behavior, string kind)
             => RefCursorBadFetchBreaksSessionWithoutClaimingSqlOutcomeUnknownCore(kind, behavior);
-
-        public static IEnumerable<object[]> LimitedCursorInterruptCases()
-        {
-            foreach (var behavior in new[] { CommandBehavior.SingleRow, CommandBehavior.SingleResult, CommandBehavior.SingleRow | CommandBehavior.SingleResult })
-                foreach (var condition in new[] { false, true })
-                    yield return new object[] { behavior, condition };
-        }
 
         [Theory]
         [MemberData(nameof(LimitedCursorInterruptCases))]
@@ -105,5 +73,5 @@ namespace OceanBaseConnector.UnitTests
         [MemberData(nameof(LimitedCursorInterruptCases))]
         public Task RefCursorResultLimitsEarlyCloseStillDestroysUnreadSession(CommandBehavior behavior, bool disposeCursor)
             => RefCursorEarlyReaderOrCursorCloseDestroysUnreadSessionCore(disposeCursor, behavior);
-    }
+}
 }

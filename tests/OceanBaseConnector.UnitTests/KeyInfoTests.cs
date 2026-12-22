@@ -9,47 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static async Task KeyPrepare(PacketChannel channel, byte id, params byte[][] columns)
-        {
-            await channel.WritePacketAsync(new byte[] { 0, id, 0, 0, 0, (byte)columns.Length, 0, 0, 0, 0, 0, 0 });
-            foreach (var column in columns) await channel.WritePacketAsync(column);
-            if (columns.Length != 0) await channel.WritePacketAsync(Eof());
-        }
-
-        private static async Task KeyDirectory(PacketChannel channel, bool mysql, params string?[][] rows)
-        {
-            var request = await StatementCommand(channel, 22);
-            var sql = Encoding.UTF8.GetString(request, 1, request.Length - 1);
-            Assert.Contains(mysql ? "INFORMATION_SCHEMA.STATISTICS" : "ALL_INDEXES", sql);
-            if (!mysql)
-            {
-                Assert.Contains("CAST(LENGTH(S.OWNER) AS VARCHAR2(20))", sql);
-                Assert.Contains("ALL_CONS_COLUMNS", sql);
-                Assert.Contains("C.DEFERRABLE = 'NOT DEFERRABLE'", sql);
-                Assert.Contains("ORDER BY K.KEY_ID, K.KEY_POSITION", sql);
-            }
-            Assert.DoesNotContain("租户库", sql);
-            await Prepared(channel, 92, 2);
-            var parameters = new[] { new OceanBaseParameter { Value = "租户库" }, new OceanBaseParameter { Value = "ledger" } };
-            Assert.Equal(PreparedParameters.Execute(92, PreparedParameters.Encode(parameters, mysql ? OceanBaseCompatibilityMode.MySql : OceanBaseCompatibilityMode.Oracle)), await StatementCommand(channel, 23));
-            await channel.WritePacketAsync(new byte[] { 8 });
-            for (var i = 0; i < 8; i++) await channel.WritePacketAsync(Column("k" + i, 253));
-            await channel.WritePacketAsync(Eof());
-            foreach (var values in rows)
-            {
-                using var row = new System.IO.MemoryStream(); row.WriteByte(0);
-                var nulls = new byte[2];
-                for (var i = 0; i < values.Length; i++) if (values[i] == null) nulls[(i + 2) / 8] |= (byte)(1 << ((i + 2) % 8));
-                row.Write(nulls);
-                foreach (var value in values) if (value != null) row.Write(WithLength(Encoding.UTF8.GetBytes(value)));
-                await channel.WritePacketAsync(row.ToArray());
-            }
-            await channel.WritePacketAsync(Eof());
-            Assert.Equal(new byte[] { 25, 92, 0, 0, 0 }, await StatementCommand(channel, 25));
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_KeyInfoTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)]
         [InlineData(true, false)]
@@ -184,14 +144,6 @@ namespace OceanBaseConnector.UnitTests
             }
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
-        public static IEnumerable<object[]> UnknownKeyQueries()
-        {
-            foreach (var mysql in new[] { false, true })
-                foreach (var asynchronous in new[] { false, true })
-                    foreach (var sql in new[] { "select distinct amount from ledger", "select amount from ledger join other on ledger.id=other.id", "select count(*) from ledger", "select amount from ledger group by amount", "select amount from ledger union select amount from other", "select amount from (select * from ledger) l" })
-                        yield return new object[] { asynchronous, mysql, sql };
         }
 
         [Theory]
@@ -330,5 +282,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

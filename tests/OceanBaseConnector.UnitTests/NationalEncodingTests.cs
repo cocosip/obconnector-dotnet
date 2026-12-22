@@ -8,11 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> NationalEncodingSamples()
-            => ClientCharacterSetFixture.Samples.Select(s => new object[] { s.Name, s.Text, s.Hex });
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_NationalEncodingTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(NationalEncodingSamples))]
         public void ExplicitNationalEncodingsUsePinnedBytesAndDirectionalPrecedence(string name, string text, string hex)
@@ -58,5 +54,5 @@ namespace OceanBaseConnector.UnitTests
                 Assert.Equal(1, decoder.GetChars(new byte[] { 65 }, 0, 1, chars, 0, true)); Assert.Equal('A', chars[0]);
             }
         }
-    }
+}
 }

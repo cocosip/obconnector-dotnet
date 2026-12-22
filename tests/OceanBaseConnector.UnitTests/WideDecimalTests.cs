@@ -10,10 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private const string WideDecimalText = "123456789012345678901234567890123456789012345.12345678901234567890";
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_WideDecimalTests: TextCommandTests { 
         [Theory]
         [InlineData(81, 28)]
         [InlineData(69, 30)]
@@ -295,5 +292,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

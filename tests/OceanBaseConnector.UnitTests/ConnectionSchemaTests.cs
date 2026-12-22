@@ -13,35 +13,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static readonly string[] TableDirectoryNames = { "TABLE_CATALOG", "TABLE_SCHEMA", "TABLE_NAME", "TABLE_TYPE" };
-        private static readonly string[] ColumnDirectoryNames = { "TABLE_CATALOG", "TABLE_SCHEMA", "TABLE_NAME", "COLUMN_NAME", "ORDINAL_POSITION", "COLUMN_DEFAULT", "IS_NULLABLE", "DATA_TYPE", "CHARACTER_MAXIMUM_LENGTH", "NUMERIC_PRECISION", "NUMERIC_SCALE", "DATETIME_PRECISION", "TYPE_DECLARATION", "IS_IDENTITY", "IS_COMPUTED", "COMPUTED_EXPRESSION", "IS_STORED", "HAS_DEFAULT", "DEFAULT_VALUE_SQL", "HAS_ON_UPDATE", "ON_UPDATE_SQL", "COLLATION_NAME", "COLUMN_COMMENT" };
-        private static readonly string[] ColumnSourceNames = ColumnDirectoryNames.Take(12).Concat(new[] { "RAW_TYPE_DECLARATION", "RAW_DATA_LENGTH", "RAW_CHAR_USED", "RAW_GENERATION_FLAGS", "RAW_GENERATION_EXPRESSION", "RAW_IDENTITY", "COLLATION_NAME", "COLUMN_COMMENT" }).ToArray();
-
-        private static byte[][] DirectoryPackets(bool columns, bool mysql, bool binary = false, string ordinal = "1", bool nativeNumbers = false, string?[]? sourceValues = null)
-        {
-            var names = columns ? ColumnSourceNames : TableDirectoryNames;
-            string?[] values = columns
-                ? new[] { mysql ? "Db目标" : null, mysql ? null : "Owner目标", "Mixed_Table", "Mixed_Column", ordinal, "'Mixed'", "YES", "VARCHAR", "4294967295", null, "-2", null }
-                : new[] { mysql ? "Db目标" : null, mysql ? null : "Owner目标", "Mixed_Table", "TABLE" };
-            if (columns) values = sourceValues ?? values.Concat(new string?[8]).ToArray();
-            using var row = new MemoryStream();
-            if (binary)
-            {
-                row.WriteByte(0); var nulls = new byte[(names.Length + 9) / 8];
-                for (var i = 0; i < names.Length; i++) if (values[i] == null) nulls[(i + 2) / 8] |= (byte)(1 << ((i + 2) % 8));
-                row.Write(nulls);
-            }
-            foreach (var value in values)
-            {
-                if (value == null) { if (!binary) row.WriteByte(251); continue; }
-                var bytes = Encoding.UTF8.GetBytes(value); row.WriteByte((byte)bytes.Length); row.Write(bytes);
-            }
-            return new[] { new[] { (byte)names.Length } }.Concat(names.Select((x, i) => Column(x, nativeNumbers && (i == 4 || i == 8 || i == 10 || i == 13) ? (byte)246 : (byte)253)))
-                .Concat(new[] { Eof(), row.ToArray(), Eof() }).ToArray();
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ConnectionSchemaTests: TextCommandTests { 
         [Fact]
         public async Task ConnectionSchemaStaticCollectionsHaveFixedShapesAndNoNetworkIo()
         {
@@ -308,5 +280,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

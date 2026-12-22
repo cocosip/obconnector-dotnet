@@ -6,9 +6,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_DeriveParametersLifecycleTests: TextCommandTests {         [Theory]
         [InlineData("token")]
         [InlineData("cancel")]
         [InlineData("dispose")]
@@ -89,5 +87,5 @@ namespace OceanBaseConnector.UnitTests
             command.Dispose(); Assert.Throws<ObjectDisposedException>(() => command.DeriveParameters());
             Assert.Same(original, command.Parameters[0]);
         }
-    }
+}
 }

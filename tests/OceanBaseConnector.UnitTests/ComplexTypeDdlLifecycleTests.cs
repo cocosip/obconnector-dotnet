@@ -5,9 +5,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ComplexTypeDdlLifecycleTests: TextCommandTests {         [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task ComplexDictionaryDdlDoesNotAttachOldLayoutToNewResults(bool asynchronous)
@@ -102,5 +100,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

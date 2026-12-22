@@ -11,17 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static byte[] Error() => new byte[] { 255, 40, 4, 35, 52, 50, 48, 48, 48, 115, 101, 99, 114, 101, 116 };
-
-        private static async Task Query(PacketChannel channel, string expected, bool deprecated = false)
-        {
-            var request = await ReadClientCommand(channel, deprecated);
-            Assert.Equal(3, request[0]);
-            Assert.Equal(expected, Encoding.UTF8.GetString(request, 1, request.Length - 1));
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_TextCommandTests: TextCommandTests { 
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
@@ -909,5 +899,5 @@ namespace OceanBaseConnector.UnitTests
             Assert.Throws<NotSupportedException>(() => column.FieldType);
             Assert.Throws<NotSupportedException>(() => column.Decode(new byte[] { 49 }));
         }
-    }
+}
 }

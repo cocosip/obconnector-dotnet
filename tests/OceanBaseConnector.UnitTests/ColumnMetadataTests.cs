@@ -12,26 +12,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static string?[] MetadataValues(bool mysql, string type = "INT", string? declaration = "int(11)",
-            string? flags = "", string? expression = null, string? defaultValue = null,
-            string? length = null, string? semantics = null, string? precision = null, string? scale = null,
-            string? identity = null)
-            => new[] { mysql ? "Db目标" : null, mysql ? null : "Owner目标", "Table_'\"_%", "Col_'\"_%", "1", defaultValue,
-                "YES", type, length, precision, scale, null, declaration, length, semantics, flags, expression, identity, "binary", "" };
-
-        public static IEnumerable<object[]> ColumnMetadataStates()
-        {
-            foreach (var asynchronous in new[] { false, true })
-            {
-                foreach (var kind in new[] { "ordinary", "identity", "virtual", "stored", "missing-expression", "unknown", "future-flags", "update", "literal", "expression", "number", "now", "empty-literal" })
-                    yield return new object[] { asynchronous, true, kind };
-                foreach (var kind in new[] { "ordinary", "identity", "virtual", "stored", "missing-expression", "unknown", "literal", "expression", "null-default", "empty-literal" })
-                    yield return new object[] { asynchronous, false, kind };
-            }
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ColumnMetadataTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(ColumnMetadataStates))]
         public async Task ColumnMetadataPreservesPresenceAndIncompleteStates(bool asynchronous, bool mysql, string kind)
@@ -292,5 +273,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

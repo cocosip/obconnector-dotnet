@@ -11,44 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static readonly string[] RoutineNames = { "ROUTINE_CATALOG", "ROUTINE_SCHEMA", "ROUTINE_NAME", "PACKAGE_NAME", "OVERLOAD", "SUBPROGRAM_ID", "ROUTINE_TYPE" };
-        private static readonly string[] RoutineParameterNames = RoutineNames.Concat(new[] { "PARAMETER_NAME", "ORDINAL_POSITION", "PARAMETER_MODE", "DATA_TYPE", "DATA_LENGTH", "NUMERIC_PRECISION", "NUMERIC_SCALE", "DATETIME_PRECISION", "TYPE_OWNER", "TYPE_NAME", "TYPE_SUBNAME" }).ToArray();
-
-        private static byte[][] RoutinePackets(bool parameters, bool mysql, bool binary = false, string? fault = null, bool nativeNumbers = false)
-        {
-            var names = (string[])(parameters ? RoutineParameterNames : RoutineNames).Clone();
-            if (fault == "name") names[2] = "WRONG_NAME";
-            var packets = new[] { new[] { (byte)names.Length } }.Concat(names.Select((x, i) => Column(x, nativeNumbers && (i == 5 || i == 8 || i >= 11 && i <= 14) ? (byte)246 : (byte)253))).Append(Eof()).ToList();
-            for (var record = 0; record < 2; record++)
-            {
-                string?[] values = { mysql ? "Db目标" : null, mysql ? null : "Owner目标", "Mixed_%'目标", mysql ? null : "Pkg目标", mysql ? null : (record + 2).ToString(), mysql ? null : (record + 7).ToString(), mysql ? record == 0 ? "FUNCTION" : "PROCEDURE" : null };
-                if (parameters) values = values.Concat(new[] { record == 0 ? null : "value目标", record == 0 ? "0" : "1", record == 0 ? "RETURN" : "INOUT", "NUMBER", "4294967295", "38", "-2", null, null, null, null }).ToArray();
-                if (parameters && !mysql && record == 1)
-                {
-                    values[10] = "PL/SQL RECORD"; values[11] = values[12] = values[13] = null;
-                    values[15] = "Owner目标"; values[16] = "Pkg目标"; values[17] = "Record目标";
-                }
-                if (fault == "fraction") values[5] = "7.1";
-                if (fault == "overflow") values[5] = "2147483648";
-                using var row = new MemoryStream();
-                if (binary)
-                {
-                    row.WriteByte(0); var nulls = new byte[(names.Length + 9) / 8];
-                    for (var i = 0; i < values.Length; i++) if (values[i] == null) nulls[(i + 2) / 8] |= (byte)(1 << ((i + 2) % 8));
-                    row.Write(nulls);
-                }
-                foreach (var value in values)
-                {
-                    if (value == null) { if (!binary) row.WriteByte(251); continue; }
-                    var bytes = Encoding.UTF8.GetBytes(value); row.WriteByte((byte)bytes.Length); row.Write(bytes);
-                }
-                packets.Add(row.ToArray());
-            }
-            packets.Add(Eof()); return packets.ToArray();
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_RoutineSchemaTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false, false)]
         [InlineData(true, false, false)]
@@ -289,5 +252,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

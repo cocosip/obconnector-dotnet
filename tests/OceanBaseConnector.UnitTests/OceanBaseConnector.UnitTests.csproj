@@ -3,6 +3,9 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
+    <!-- Plain `dotnet test` runs the fast smoke suite. Real-time protocol and
+         acceptance tests are tagged Slow; opt in with -p:RunSlowTests=true. -->
+    <VSTestTestCaseFilter Condition="'$(RunSlowTests)' != 'true'">Category!=Slow</VSTestTestCaseFilter>
   </PropertyGroup>
 
   <ItemGroup>

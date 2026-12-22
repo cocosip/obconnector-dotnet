@@ -12,20 +12,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-
-        private static LoopbackServer TimeZoneServer(Func<PacketChannel, Task> exchange, bool deprecated = false)
-            => LoopbackServer.Start(async client =>
-            {
-                var channel = new PacketChannel(client.GetStream());
-                var greeting = (byte[])ProtocolFixture.Load("initial-handshake-oceanbase").Payload.Clone();
-                if (deprecated) greeting[Array.IndexOf(greeting, (byte)0, 1) + 20] |= 1;
-                await channel.WritePacketAsync(greeting); await channel.ReadPacketAsync();
-                await channel.WritePacketAsync(TimeZoneOk("+00:00")); await ServerIdentity.ReplyAsync(channel, deprecated: deprecated); channel.BeginCommand();
-                await exchange(channel);
-            });
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_SessionTimeZoneStateTests: TextCommandTests { 
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
@@ -291,5 +278,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

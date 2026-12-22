@@ -8,9 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ClobCharacterSetTests: TextCommandTests {         [Theory]
         [InlineData("ascii", "é", false)]
         [InlineData("ascii", "é", true)]
         [InlineData("latin1", "中", false)]
@@ -116,5 +114,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

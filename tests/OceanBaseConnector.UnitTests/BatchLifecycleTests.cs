@@ -12,15 +12,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static async Task BatchTextResult(PacketChannel channel, string value, byte status = 6, bool terminate = true)
-        {
-            await channel.WritePacketAsync(new byte[] { 1 }); await channel.WritePacketAsync(Column("value", 253));
-            await channel.WritePacketAsync(Eof()); await channel.WritePacketAsync(new[] { (byte)value.Length }.Concat(System.Text.Encoding.UTF8.GetBytes(value)).ToArray());
-            if (terminate) await channel.WritePacketAsync(Eof(status));
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchLifecycleTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)]
         [InlineData(false, true)]
@@ -505,5 +497,5 @@ namespace OceanBaseConnector.UnitTests
             finally { release.TrySetResult(); connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

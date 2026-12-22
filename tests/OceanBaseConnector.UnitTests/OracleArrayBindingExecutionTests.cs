@@ -7,28 +7,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static async Task ArrayMetadata(PacketChannel channel, bool deprecated, ushort parameters = 1, bool outputs = false, bool pl = false)
-        {
-            await channel.WritePacketAsync(OracleExecuteHeader(parameters, outputs ? (ushort)4 : (ushort)3, pl && outputs ? 6u : outputs ? 3u : 2u));
-            for (var i = 0; i < parameters; i++) await channel.WritePacketAsync(Column("p", 8));
-            if (!deprecated) await channel.WritePacketAsync(Eof(5));
-            await channel.WritePacketAsync(Column("sql_no", 8)); await channel.WritePacketAsync(Column("error_code", 8));
-            if (outputs) await channel.WritePacketAsync(Column("out", 0));
-            await channel.WritePacketAsync(Column("error_message", 253));
-            if (!deprecated) await channel.WritePacketAsync(Eof(5));
-        }
-
-        private static byte[] ArrayWireRow(long positionOrCount, long code = 0, string? output = null, bool hasOutput = false)
-        {
-            var row = new byte[] { 0, code == 0 ? hasOutput ? output == null ? (byte)48 : (byte)32 : (byte)16 : hasOutput ? (byte)16 : (byte)0 }
-                .Concat(BitConverter.GetBytes(positionOrCount)).Concat(BitConverter.GetBytes(code));
-            if (hasOutput && output != null) row = row.Concat(WithLength(ResultColumn.Utf8.GetBytes(output)));
-            if (code != 0) row = row.Concat(new byte[] { 6, 115, 101, 99, 114, 101, 116 });
-            return row.ToArray();
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleArrayBindingExecutionTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)]
         [InlineData(true, false)]
@@ -56,41 +35,6 @@ namespace OceanBaseConnector.UnitTests
         [InlineData(true, true, int.MaxValue)]
         public Task OracleArrayFetchHintPreservesBatchResultsWithoutRequestingCursor(bool asynchronous, bool prepared, int fetchSize)
             => OracleArrayExecutionCore(asynchronous, deprecated: true, prepared, fetchSize);
-
-        private static async Task OracleArrayExecutionCore(bool asynchronous, bool deprecated, bool prepared, int fetchSize = 0)
-        {
-            var server = Server(async channel =>
-            {
-                await TransactionBegin(channel);
-                if (prepared) { await StatementCommand(channel, 22, deprecated); await Prepared(channel, 42, 1, deprecated: deprecated); }
-                var cursor = new ByteCursor(await StatementCommand(channel, 0xa1, deprecated));
-                Assert.Equal(0xa1, cursor.ReadUInt8()); Assert.Equal(prepared ? 42u : 0u, cursor.ReadUInt32()); Assert.Equal(0, cursor.ReadUInt8()); Assert.Equal(2u, cursor.ReadUInt32());
-                Assert.Equal("update t set x=?", ResultColumn.Utf8.GetString(cursor.ReadLengthEncodedBytes())); Assert.Equal(1u, cursor.ReadUInt32());
-                Assert.Equal(new byte[] { 0, 1, 160, 0, 0, 0, 0, 246, 3, 2, 1, 49, 1, 50 }, cursor.ReadBytes(14));
-                Assert.Equal(128u, cursor.ReadUInt32());
-                await ArrayMetadata(channel, deprecated);
-                await channel.WritePacketAsync(ArrayWireRow(2)); await channel.WritePacketAsync(ArrayWireRow(1, 1)); await channel.WritePacketAsync(ArrayWireRow(0));
-                var end = deprecated ? Ok(0, 5) : Eof(5); end[0] = 254; await channel.WritePacketAsync(end); await channel.WritePacketAsync(Ok(2, 5));
-                Assert.Equal(new byte[] { 25, 42, 0, 0, 0 }, await StatementCommand(channel, 25, deprecated));
-                channel.BeginCommand(); await TransactionEnd(channel, false);
-            }, deprecated, serverVersion: "4.3.5.0");
-            using var connection = new OceanBaseConnection(Configuration(server.Port) + ";Use Oracle Prepare Execute=true");
-            try
-            {
-                await connection.OpenAsync(); using var transaction = (OceanBaseTransaction)await connection.BeginTransactionAsync();
-                using var command = (OceanBaseCommand)connection.CreateCommand(); command.Transaction = transaction; command.CommandText = "update t set x=:p";
-                command.FetchSize = fetchSize;
-                var type = connection.CreateArrayType("NUMBER", transaction); command.Parameters.Add(new OceanBaseParameter { ParameterName = "p", Value = type.CreateValue(1, null, 2) });
-                if (prepared) { if (asynchronous) await command.PrepareAsync(); else command.Prepare(); }
-                var result = asynchronous ? await command.ExecuteArrayAsync(3) : command.ExecuteArray(3);
-                Assert.Same(result, command.ArrayBindingResult); Assert.True(result.IsComplete); Assert.Equal(2, result.RecordsAffected);
-                Assert.Equal(fetchSize, command.FetchSize);
-                Assert.Equal(new long?[] { 2, null, 0 }, result.Items.Select(i => i.RecordsAffected)); Assert.Equal(1, result.Items[1].ServerErrorCode);
-                Assert.Same(connection, transaction.Connection); command.Dispose(); await transaction.RollbackAsync();
-            }
-            finally { connection.Close(); server.Stop(); }
-            await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
 
         [Theory]
         [InlineData(false, false)]
@@ -378,5 +322,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

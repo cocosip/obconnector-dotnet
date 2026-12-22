@@ -8,19 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> BlobFamilyReaderCases()
-        {
-            foreach (byte type in new byte[] { 249, 250, 251 })
-                foreach (var raw in new[] { false, true })
-                    foreach (var oracle in new[] { false, true })
-                        foreach (var asynchronous in new[] { false, true })
-                            foreach (var binary in new[] { false, true })
-                                foreach (var sequential in new[] { false, true })
-                                    yield return new object[] { type, raw, oracle, asynchronous, binary, sequential };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BlobFamilyTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(BlobFamilyReaderCases))]
         public Task BlobFamilyPublicReadersPreserveBytesTextEmptyNullAndReuse(byte type, bool raw, bool oracle, bool asynchronous, bool binary, bool sequential)
@@ -45,5 +33,5 @@ namespace OceanBaseConnector.UnitTests
             var unknown = ResultColumn.Parse(SchemaColumn("v", type, 120, charset: 65535), OceanBaseCompatibilityMode.MySql);
             Assert.Throws<NotSupportedException>(() => unknown.FieldType);
         }
-    }
+}
 }

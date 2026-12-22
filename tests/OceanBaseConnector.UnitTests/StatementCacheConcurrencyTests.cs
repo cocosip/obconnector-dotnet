@@ -7,9 +7,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_StatementCacheConcurrencyTests: TextCommandTests {         [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task StatementCacheRechecksContextAfterAcquiringSession(bool asynchronous)
@@ -64,28 +62,5 @@ namespace OceanBaseConnector.UnitTests
                 if (worker != null) Assert.True(worker.Join(TimeSpan.FromSeconds(10)));
             }
         }
-
-        private sealed class ValidationGateStream : MemoryStream
-        {
-            internal readonly ManualResetEventSlim Entered = new ManualResetEventSlim();
-            internal readonly ManualResetEventSlim Continue = new ManualResetEventSlim();
-            internal readonly ManualResetEventSlim Released = new ManualResetEventSlim();
-            internal ValidationGateStream() : base(new byte[] { 7 }) { }
-            public override bool CanRead
-            {
-                get
-                {
-                    Entered.Set();
-                    if (!Continue.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("Parameter validation was not released.");
-                    Released.Set();
-                    return base.CanRead;
-                }
-            }
-            protected override void Dispose(bool disposing)
-            {
-                base.Dispose(disposing);
-                if (disposing) { Entered.Dispose(); Continue.Dispose(); Released.Dispose(); }
-            }
-        }
-    }
+}
 }

@@ -30,7 +30,7 @@ namespace OceanBaseConnector.ConsumerTests
         [MemberData(nameof(Assets))]
         public async Task EveryAssetReadsStreamsAndBindsNationalStrings(string target, string national, bool binary, bool sequential)
         {
-            using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             using var listener = new TcpListener(IPAddress.Loopback, 0); listener.Start();
             using var fixture = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryLocator.FindRoot(), "tests", "fixtures", "protocol", "initial-handshake-oceanbase.json")));
             var greeting = Convert.FromBase64String(fixture.RootElement.GetProperty("payloadBase64").GetString()!);

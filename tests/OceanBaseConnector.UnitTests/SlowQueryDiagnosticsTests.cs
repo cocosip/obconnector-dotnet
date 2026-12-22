@@ -18,7 +18,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    [Collection("Driver diagnostics")]
+    [Trait("Category", "Slow")]
     public sealed class SlowQueryDiagnosticsTests
     {
         private const string Metric = "oceanbase.client.slow.operations";
@@ -269,16 +269,17 @@ namespace OceanBaseConnector.UnitTests
 
         private sealed class Capture : IDisposable
         {
+            private readonly string _scope = TestScope.Ensure();
             private readonly MeterListener _meter = new(); private readonly ActivityListener? _activities;
             internal ConcurrentQueue<(long Value, string? Unit, KeyValuePair<string, object?>[] Tags)> Samples { get; } = new();
             internal ConcurrentQueue<Activity> Spans { get; } = new();
             internal Capture(bool metrics = true, bool activities = true, Action? onSlow = null, Action<Activity>? onStopped = null)
             {
                 _meter.InstrumentPublished = (instrument, listener) => { if (metrics && instrument.Meter.Name == "OceanBaseConnector" && instrument.Name == Metric) listener.EnableMeasurementEvents(instrument); };
-                _meter.SetMeasurementEventCallback<long>((instrument, value, tags, _) => { Samples.Enqueue((value, instrument.Unit, tags.ToArray())); onSlow?.Invoke(); }); _meter.Start();
+                _meter.SetMeasurementEventCallback<long>((instrument, value, tags, _) => { if (!TestScope.Is(_scope)) return; Samples.Enqueue((value, instrument.Unit, tags.ToArray())); onSlow?.Invoke(); }); _meter.Start();
                 if (activities)
                 {
-                    _activities = new ActivityListener { ShouldListenTo = x => x.Name == "OceanBaseConnector", Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData, ActivityStopped = x => { Spans.Enqueue(x); onStopped?.Invoke(x); } };
+                    _activities = new ActivityListener { ShouldListenTo = x => x.Name == "OceanBaseConnector", Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData, ActivityStopped = x => { if (!TestScope.Is(_scope)) return; Spans.Enqueue(x); onStopped?.Invoke(x); } };
                     ActivitySource.AddActivityListener(_activities);
                 }
             }

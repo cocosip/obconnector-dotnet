@@ -3,9 +3,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleOutputFetchHintTests: TextCommandTests {         [Theory]
         [InlineData(false, 1U, false)]
         [InlineData(true, 1U, false)]
         [InlineData(false, 3U, false)]
@@ -46,5 +44,5 @@ namespace OceanBaseConnector.UnitTests
         [InlineData(true)]
         public Task OracleOutputFetchHintAcceptsProcedureWithoutParameters(bool asynchronous)
             => OracleProcedureWithoutParametersUsesPrepareExecuteAndClosesItsIdCore(asynchronous, fetchSize: 1);
-    }
+}
 }

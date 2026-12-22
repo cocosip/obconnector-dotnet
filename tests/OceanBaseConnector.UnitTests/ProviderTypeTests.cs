@@ -6,9 +6,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ProviderTypeTests: TextCommandTests {         [Theory]
         [InlineData(false, 0, 0, 45, "Decimal")]
         [InlineData(false, 246, 0, 45, "Decimal")]
         [InlineData(true, 3, 0, 45, "Decimal")]
@@ -47,26 +45,6 @@ namespace OceanBaseConnector.UnitTests
                 oracle ? OceanBaseCompatibilityMode.Oracle : OceanBaseCompatibilityMode.MySql), 0);
             var identity = Assert.IsType<int>(column["ProviderType"]);
             Assert.Equal(expected, Enum.GetName(typeof(OceanBaseDbType), identity));
-        }
-
-        public static IEnumerable<object[]> ScalarProviderParameters()
-        {
-            yield return new object[] { "SByte", DbType.SByte, (sbyte)-1 };
-            yield return new object[] { "Byte", DbType.Byte, byte.MaxValue };
-            yield return new object[] { "Int16", DbType.Int16, short.MinValue };
-            yield return new object[] { "UInt16", DbType.UInt16, ushort.MaxValue };
-            yield return new object[] { "Int32", DbType.Int32, int.MinValue };
-            yield return new object[] { "UInt32", DbType.UInt32, uint.MaxValue };
-            yield return new object[] { "Int64", DbType.Int64, long.MinValue };
-            yield return new object[] { "UInt64", DbType.UInt64, ulong.MaxValue };
-            yield return new object[] { "Single", DbType.Single, 1.25f };
-            yield return new object[] { "Double", DbType.Double, 1.25d };
-            yield return new object[] { "Boolean", DbType.Boolean, true };
-            yield return new object[] { "String", DbType.String, "中文" };
-            yield return new object[] { "Binary", DbType.Binary, new byte[] { 0, 128, 255 } };
-            yield return new object[] { "Date", DbType.Date, new DateTime(2026, 10, 19) };
-            yield return new object[] { "DateTime", DbType.DateTime, new DateTime(2026, 10, 19, 12, 34, 56) };
-            yield return new object[] { "Time", DbType.Time, TimeSpan.FromMinutes(-30) };
         }
 
         [Theory]
@@ -119,5 +97,5 @@ namespace OceanBaseConnector.UnitTests
                 Assert.Equal(PreparedParameters.Encode(new[] { new OceanBaseParameter { Value = value, DbType = dbType } }, OceanBaseCompatibilityMode.Oracle),
                     PreparedParameters.Encode(new[] { parameter }, OceanBaseCompatibilityMode.Oracle));
         }
-    }
+}
 }

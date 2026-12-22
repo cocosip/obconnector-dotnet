@@ -12,47 +12,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static readonly string[] ComplexHeaderNames = { "TYPE_SCHEMA", "TYPE_NAME", "TYPE_KIND", "MEMBER_COUNT" };
-        private static readonly string[] ComplexMemberNames = { "MEMBER_NAME", "MEMBER_POSITION", "MEMBER_SCHEMA", "MEMBER_TYPE", "MEMBER_KIND" };
-
-        private static async Task ComplexDictionaryReply(PacketChannel channel, byte id, string schema, string name, bool header, params string?[][] rows)
-        {
-            var request = await StatementCommand(channel, 22);
-            var sql = Encoding.UTF8.GetString(request, 1, request.Length - 1);
-            Assert.Contains(header ? "ALL_TYPES" : "ALL_TYPE_ATTRS", sql);
-            Assert.DoesNotContain(schema, sql); Assert.DoesNotContain(name, sql);
-            Assert.Contains("OWNER = ?", sql); Assert.Contains("TYPE_NAME = ?", sql);
-            await Prepared(channel, id, 2);
-            var execute = await StatementCommand(channel, 23);
-            Assert.Equal(PreparedParameters.Execute(id, PreparedParameters.Encode(new[] {
-                new OceanBaseParameter { Value = schema }, new OceanBaseParameter { Value = name }
-            }, OceanBaseCompatibilityMode.Oracle)), execute);
-            await ComplexDictionaryRows(channel, header ? ComplexHeaderNames : ComplexMemberNames, rows);
-        }
-
-        private static Task ComplexDictionaryRows(PacketChannel channel, string[] names, params string?[][] rows)
-            => ComplexDictionaryRows(channel, names, rows, terminate: true);
-
-        private static async Task ComplexDictionaryRows(PacketChannel channel, string[] names, string?[][] rows, bool terminate)
-        {
-            await channel.WritePacketAsync(new[] { (byte)names.Length });
-            foreach (var name in names) await channel.WritePacketAsync(Column(name, 253));
-            await channel.WritePacketAsync(Eof());
-            foreach (var values in rows)
-            {
-                using var stream = new MemoryStream(); stream.WriteByte(0);
-                var bitmap = new byte[(names.Length + 9) / 8];
-                for (var i = 0; i < values.Length; i++) if (values[i] == null) bitmap[(i + 2) / 8] |= (byte)(1 << ((i + 2) % 8));
-                stream.Write(bitmap);
-                foreach (var value in values)
-                    if (value != null) { var bytes = Encoding.UTF8.GetBytes(value); Assert.True(bytes.Length < 251); stream.WriteByte((byte)bytes.Length); stream.Write(bytes); }
-                await channel.WritePacketAsync(stream.ToArray());
-            }
-            if (terminate) await channel.WritePacketAsync(Eof());
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ComplexTypeDictionaryTests: TextCommandTests { 
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
@@ -184,17 +144,6 @@ namespace OceanBaseConnector.UnitTests
             }
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
-        private static async Task ComplexScalarType(PacketChannel channel, string schema = "Owner", string name = "Thing", string scalar = "RAW", bool collection = true)
-        {
-            await ComplexDictionaryReply(channel, 81, schema, name, true, new[] { schema, name, collection ? "COLLECTION" : "OBJECT", collection ? null : "1" });
-            await StatementCommand(channel, 25);
-            var request = await StatementCommand(channel, 22);
-            Assert.Contains(collection ? "ALL_COLL_TYPES" : "ALL_TYPE_ATTRS", Encoding.UTF8.GetString(request));
-            await Prepared(channel, 82, 2); await StatementCommand(channel, 23);
-            await ComplexDictionaryRows(channel, ComplexMemberNames, new[] { collection ? null : "A", "1", null, scalar, scalar });
-            await StatementCommand(channel, 25);
         }
 
         [Theory]
@@ -572,5 +521,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

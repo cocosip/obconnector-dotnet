@@ -15,19 +15,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests;
 
-public sealed partial class TextCommandTests
-{
-    public static IEnumerable<object[]> NetworkAcceptanceRows()
-    {
-        foreach (var oracle in new[] { false, true })
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var scenario in new[] { "insert.before-forward", "insert.partial-request", "insert.whole-response", "insert.partial-response",
-                    "commit.whole-response", "commit.partial-response", "rollback.whole-response", "rollback.partial-response" })
-                    yield return new object[] { oracle, asynchronous, scenario, false };
-        yield return new object[] { false, true, "insert.whole-response", true };
-        yield return new object[] { true, false, "commit.partial-response", true };
-    }
-
+[Trait("Category", "Slow")] public sealed class TextCommandTests_AcceptanceNetworkExecutionTests: TextCommandTests { 
     [Theory]
     [MemberData(nameof(NetworkAcceptanceRows))]
     public async Task NetworkAcceptanceChecksReconciliationAndCleansOwnedTable(bool oracle, bool asynchronous, string scenario, bool corruptCount)

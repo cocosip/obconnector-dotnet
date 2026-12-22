@@ -7,9 +7,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleArrayBindingRequestTests: TextCommandTests {         [Theory]
         [InlineData("NUMBER", (byte)246, "023432")]
         [InlineData("VARCHAR2", (byte)253, "0AE682A3E88085F09F9880")]
         [InlineData("CHAR", (byte)254, "0161")]
@@ -159,5 +157,5 @@ namespace OceanBaseConnector.UnitTests
             Assert.Throws<ArgumentOutOfRangeException>(() => OraclePrepareExecutePacket.BuildArray(0, "x", new OceanBaseParameter[65536]));
             Assert.Throws<ArgumentException>(() => OraclePrepareExecutePacket.BuildArray(0, "x", new OceanBaseParameter[1]));
         }
-    }
+}
 }

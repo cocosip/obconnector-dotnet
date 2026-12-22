@@ -141,7 +141,7 @@ namespace OceanBaseConnector.Internal.Session
         private static CancellationTokenSource? CloseBudget(int timeout)
         {
             var budget = new CancellationTokenSource();
-            try { if (timeout != 0) budget.CancelAfter(TimeSpan.FromSeconds(timeout)); return budget; }
+            try { if (timeout != 0) budget.CancelAfter(TestHooks.ScaleTimeout(TimeSpan.FromSeconds(timeout))); return budget; }
             catch (ArgumentOutOfRangeException) { budget.Dispose(); return null; }
         }
     }

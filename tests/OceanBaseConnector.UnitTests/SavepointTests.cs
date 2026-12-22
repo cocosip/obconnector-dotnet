@@ -9,24 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static async Task Savepoint(DbTransaction transaction, string operation, string name, bool asynchronous, CancellationToken token = default)
-        {
-            if (asynchronous)
-            {
-                if (operation == "save") await transaction.SaveAsync(name, token);
-                else if (operation == "rollback") await transaction.RollbackAsync(name, token);
-                else await transaction.ReleaseAsync(name, token);
-            }
-            else
-            {
-                if (operation == "save") transaction.Save(name);
-                else if (operation == "rollback") transaction.Rollback(name);
-                else transaction.Release(name);
-            }
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_SavepointTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)]
         [InlineData(true, false)]
@@ -326,5 +309,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

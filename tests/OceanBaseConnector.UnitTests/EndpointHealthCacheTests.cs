@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
@@ -63,11 +64,12 @@ namespace OceanBaseConnector.UnitTests
         }
 
         [Fact]
-        public async Task ExpiryIsLazyAndDoesNotMutateAnAlreadySelectedRound()
+        public void ExpiryIsLazyAndDoesNotMutateAnAlreadySelectedRound()
         {
-            var endpoints = OceanBaseEndpoint.Parse("first,second", 2881); var cache = new EndpointHealthCache();
+            var now = 0L;
+            var endpoints = OceanBaseEndpoint.Parse("first,second", 2881); var cache = new EndpointHealthCache(() => now);
             cache.Failed(endpoints[0], 1); var round = cache.Order(endpoints, 0, 1);
-            await Task.Delay(1100);
+            now += Stopwatch.Frequency * 2;
             Assert.Equal(endpoints, cache.Order(endpoints, 0, 1));
             cache.Failed(endpoints[1], 1); Assert.Equal(endpoints, cache.Order(endpoints, 0, 1));
             Assert.Equal(endpoints.Reverse(), round);

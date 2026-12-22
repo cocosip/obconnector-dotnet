@@ -13,6 +13,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
+    [Trait("Category", "Slow")]
     public sealed class DiscoveryPolicyTests
     {
         public static IEnumerable<object[]> Paths()
@@ -32,8 +33,7 @@ namespace OceanBaseConnector.UnitTests
         [InlineData(true, true)]
         public async Task PoolHealthFeedbackPrefersAnotherMemberWithinItsGroup(bool ocp, bool asynchronous)
         {
-            using var refused = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            refused.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+            using var refused = FastRefused.Bind();
             var port = ((IPEndPoint)refused.LocalEndPoint!).Port;
             await using var server = new CredentialServer(ProtocolFixture.Load("initial-handshake-oceanbase").Payload, oracle: false);
             using var file = new TnsFileFixture(DiscoveryPolicyFixture.Tns(port, server.Port, true).Replace("SERVERAFFINITY", "ROTATION").Replace("(WEIGHT=0)", "").Replace("(WEIGHT=10)", "").Replace("(WEIGHT=1)", ""));
@@ -233,9 +233,8 @@ namespace OceanBaseConnector.UnitTests
         [InlineData(true)]
         public async Task RetryRoundsUseOneFrozenRandomSelection(bool asynchronous)
         {
-            using var first = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            using var second = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            first.Bind(new IPEndPoint(IPAddress.Loopback, 0)); second.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+            using var first = FastRefused.Bind();
+            using var second = FastRefused.Bind();
             var a = ((IPEndPoint)first.LocalEndPoint!).Port; var b = ((IPEndPoint)second.LocalEndPoint!).Port;
             var snapshot = Read(DiscoveryPolicyFixture.Tns(a, b, true).Replace("SERVERAFFINITY", "RANDOM").Replace("(WEIGHT=0)", "").Replace("(WEIGHT=10)", "").Replace("(WEIGHT=1)", ""), false);
             var random = new CountingRandom(); var selector = new EndpointSelector(random);

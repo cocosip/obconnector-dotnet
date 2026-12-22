@@ -12,26 +12,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> SequentialMultiSendCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var binaryFirst in new[] { false, true })
-                    foreach (var ownership in new[] { 0, 1, 2 })
-                        yield return new object[] { asynchronous, binaryFirst, ownership };
-        }
-
-        private static async Task SequentialBatchPrepare(PacketChannel channel, bool binary, bool first)
-        {
-            await StatementCommand(channel, 22);
-            if (!binary) { await channel.WritePacketAsync(UnsupportedPrepare()); return; }
-            await channel.WritePacketAsync(new byte[] { 0, 90, 0, 0, 0, first ? (byte)2 : (byte)1, 0, 0, 0, 0, 0, 0 });
-            await channel.WritePacketAsync(Column("value", first ? (byte)252 : (byte)253, first ? (ushort)63 : (ushort)45));
-            if (first) await channel.WritePacketAsync(Column("id", 8));
-            await channel.WritePacketAsync(Eof());
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchSequentialMultiSendTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)] [InlineData(true, false)]
         [InlineData(false, true)] [InlineData(true, true)]
@@ -188,5 +169,5 @@ namespace OceanBaseConnector.UnitTests
             finally { releaseBody.TrySetResult(); connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

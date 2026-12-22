@@ -9,9 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchComplexTextResultTests: TextCommandTests {         [Theory]
         [InlineData(false)] [InlineData(true)]
         public void BatchMultiSendNamedObjectTextUsesExistingScalarDecoder(bool ownerless)
         {
@@ -118,13 +116,5 @@ namespace OceanBaseConnector.UnitTests
             var anonymous = ResultColumn.Parse(ComplexColumn("", "", element: 0), OceanBaseCompatibilityMode.Oracle);
             Assert.Throws<NotSupportedException>(() => anonymous.RequireBatchMultiSendResult(binary: false));
         }
-
-        private static async Task BatchObjectTextResponse(PacketChannel channel, string value)
-        {
-            await channel.WritePacketAsync(new byte[] { 1 });
-            await channel.WritePacketAsync(ComplexColumn("", "Thing")); await channel.WritePacketAsync(Eof());
-            await channel.WritePacketAsync(WithLength(Encoding.UTF8.GetBytes(value)));
-            await channel.WritePacketAsync(new byte[] { 251 }); await channel.WritePacketAsync(Eof());
-        }
-    }
+}
 }

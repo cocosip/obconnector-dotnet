@@ -11,25 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static void SetFetchSize(DbCommand command, int rows)
-        {
-            ((OceanBaseCommand)command).FetchSize = rows;
-        }
-
-        private static byte[] CursorTerminator(byte flags, bool deprecated)
-            => deprecated ? new byte[] { 254, 0, 0, flags, 0, 0, 0 } : Eof(flags);
-
-        private static async Task CursorMetadata(PacketChannel channel, byte flags, bool deprecated = false, bool omitTerminator = false)
-        {
-            await channel.WritePacketAsync(new byte[] { 1 }); await channel.WritePacketAsync(Column("n", 8));
-            if (!omitTerminator) await channel.WritePacketAsync(CursorTerminator(flags, deprecated));
-        }
-
-        private static byte[] CursorRow(long value)
-        { var row = new byte[10]; BitConverter.GetBytes(value).CopyTo(row, 2); return row; }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_CursorTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false, false, false)]
         [InlineData(true, false, false, false)]
@@ -460,21 +442,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-
-        private static byte[] CursorFaultInput(byte[][] rows, bool mysql = false, byte initialStatus = 70, byte[]? column = null)
-        {
-            using var input = new MemoryStream();
-            var prepare = new byte[] { 0, 80, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0 };
-            AppendFrames(input, new[] { prepare, Column("n", 8), Eof() });
-            AppendFrames(input, new[] { new byte[] { 1 }, Column("n", 8), Eof(initialStatus) });
-            var fetch = new List<byte[]>();
-            if (!mysql) { fetch.Add(new byte[] { 1 }); fetch.Add(column ?? Column("n", 8)); fetch.Add(Eof()); }
-            fetch.AddRange(rows); AppendFrames(input, fetch.ToArray()); return input.ToArray();
-        }
-
-        private static void AppendFrames(Stream stream, byte[][] packets)
-        {
-            for (var i = 0; i < packets.Length; i++) stream.Write(ResponseFrame(packets[i], (byte)(i + 1)));
-        }
-    }
+}
 }

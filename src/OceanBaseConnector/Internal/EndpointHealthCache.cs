@@ -9,15 +9,22 @@ namespace OceanBaseConnector.Internal
     {
         private const int Capacity = 1024;
         private readonly object _gate = new object();
+        private readonly Func<long> _clock;
         private readonly Dictionary<string, long> _failures = new Dictionary<string, long>(StringComparer.Ordinal);
-        internal DiscoveryBlacklistCache Blacklist { get; } = new DiscoveryBlacklistCache();
+        internal DiscoveryBlacklistCache Blacklist { get; }
+
+        internal EndpointHealthCache(Func<long>? clock = null)
+        {
+            _clock = clock ?? Stopwatch.GetTimestamp;
+            Blacklist = new DiscoveryBlacklistCache(clock);
+        }
 
         internal IReadOnlyList<OceanBaseEndpoint> Order(IReadOnlyList<OceanBaseEndpoint> endpoints, int start, int seconds)
         {
             var ordered = new OceanBaseEndpoint[endpoints.Count];
             lock (_gate)
             {
-                Prune(Stopwatch.GetTimestamp(), seconds);
+                Prune(_clock(), seconds);
                 var index = 0;
                 for (var failed = 0; failed != 2; failed++)
                     for (var i = 0; i < endpoints.Count; i++)
@@ -35,7 +42,7 @@ namespace OceanBaseConnector.Internal
             var key = endpoint.ToString();
             lock (_gate)
             {
-                var now = Stopwatch.GetTimestamp();
+                var now = _clock();
                 Prune(now, seconds);
                 if (_failures.Count == Capacity && !_failures.ContainsKey(key))
                 {

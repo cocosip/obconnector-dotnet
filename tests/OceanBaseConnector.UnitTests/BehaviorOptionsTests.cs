@@ -11,9 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Fact]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BehaviorOptionsTests: TextCommandTests {         [Fact]
         public void BehaviorOptionsRoundTripAndFreezeForEveryEndpoint()
         {
             var defaults = new OceanBaseConnectionStringBuilder("Server=one;User ID=u");
@@ -55,27 +53,6 @@ namespace OceanBaseConnector.UnitTests
             Assert.True(ClientCapabilities.Build(CapabilityFlags.ClientMultiStatements, enabled)
                 .HasFlag(CapabilityFlags.ClientMultiStatements));
         }
-
-        public static IEnumerable<object[]> TinyBooleanReaderCases()
-        {
-            foreach (var binary in new[] { false, true })
-            foreach (var asynchronous in new[] { false, true })
-            foreach (var sequential in new[] { false, true })
-            foreach (var boolean in new[] { false, true })
-                yield return new object[] { binary, asynchronous, sequential, boolean };
-        }
-
-        private static LoopbackServer MySqlBehaviorServer(Func<PacketChannel, Task> exchange, bool foundRows = true) => LoopbackServer.Start(async client =>
-        {
-            var channel = new PacketChannel(client.GetStream());
-            await channel.WritePacketAsync(ProtocolFixture.Load("initial-handshake-oceanbase").Payload);
-            var authentication = await channel.ReadPacketAsync();
-            Assert.Equal(foundRows, (authentication[0] & 2) != 0);
-            await channel.WritePacketAsync(Ok(status: 2));
-            await ServerIdentity.ReplyAsync(channel, oracle: false);
-            channel.BeginCommand();
-            await exchange(channel);
-        });
 
         [Theory]
         [MemberData(nameof(TinyBooleanReaderCases))]
@@ -205,5 +182,5 @@ namespace OceanBaseConnector.UnitTests
                 Assert.Equal(DBNull.Value, column.DecodeBinary(null));
             }
         }
-    }
+}
 }

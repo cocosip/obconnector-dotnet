@@ -8,19 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> ExtendedStringResultCases()
-        {
-            foreach (byte type in new byte[] { 247, 248, 255 })
-                foreach (var raw in type == 255 ? new[] { true } : new[] { false, true })
-                    foreach (var oracle in type == 255 ? new[] { false } : new[] { false, true })
-                        foreach (var asynchronous in new[] { false, true })
-                            foreach (var binary in new[] { false, true })
-                                foreach (var sequential in new[] { false, true })
-                                    yield return new object[] { type, raw, oracle, asynchronous, binary, sequential };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ExtendedStringResultTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(ExtendedStringResultCases))]
         public Task ExtendedStringPublicReadersPreserveBytesTextEmptyNullAndReuse(byte type, bool raw, bool oracle, bool asynchronous, bool binary, bool sequential)
@@ -75,5 +63,5 @@ namespace OceanBaseConnector.UnitTests
             Assert.Throws<NotSupportedException>(() => column.FieldType);
             Assert.Throws<NotSupportedException>(() => column.Decode(Array.Empty<byte>()));
         }
-    }
+}
 }

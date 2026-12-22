@@ -11,28 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static async Task CheckRewritePlan(Action<OceanBaseBatch> arrange, Action<OceanBaseBatch.Operation> check)
-        {
-            var server = MySqlProcedureServer(async channel => Assert.Equal(0, await channelStreamRead(channel)));
-            using var connection = new OceanBaseConnection(Configuration(server.Port));
-            try
-            {
-                await connection.OpenAsync(); using var batch = (OceanBaseBatch)connection.CreateBatch(); arrange(batch);
-                using var operation = (OceanBaseBatch.Operation)typeof(OceanBaseBatch).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(batch, new object[] { CommandBehavior.Default, CancellationToken.None })!;
-                check(operation);
-            }
-            finally { connection.Close(); server.Stop(); }
-            await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-        private static OceanBaseCommand PlanRewrite(OceanBaseBatch.Operation operation, int index, out int rows)
-        {
-            var arguments = new object[] { operation, index, 0 };
-            var command = (OceanBaseCommand)typeof(OceanBaseBatch).GetMethod("RewriteCommand", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, arguments)!;
-            rows = (int)arguments[2]; return command;
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchInsertRewritePlanningTests: TextCommandTests { 
         [Fact]
         public async Task BatchInsertRewriteDisposeRetiresFallbackBeforeReleasingItsReservation()
         {
@@ -175,5 +154,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

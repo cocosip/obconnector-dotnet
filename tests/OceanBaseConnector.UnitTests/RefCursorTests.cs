@@ -11,9 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_RefCursorTests: TextCommandTests {         [Theory]
         [InlineData(false, false, false)]
         [InlineData(true, false, false)]
         [InlineData(false, true, false)]
@@ -57,16 +55,6 @@ namespace OceanBaseConnector.UnitTests
         public Task RefCursorOffsetRejectsBadInitialTailWithoutChangingParentOutcome(bool async, bool sequential)
             => ReadRefCursorPagesAndRelease(async, false, sequential, cursorOffset: true, invalidInitialTail: true);
 
-        public static TheoryData<bool, bool, bool, bool> ParentCursorOffsetCases()
-        {
-            var data = new TheoryData<bool, bool, bool, bool>();
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var deprecated in new[] { false, true })
-                    foreach (var sequential in new[] { false, true })
-                        foreach (var disable in new[] { false, true }) data.Add(asynchronous, deprecated, sequential, disable);
-            return data;
-        }
-
         [Theory]
         [MemberData(nameof(ParentCursorOffsetCases))]
         public Task RefCursorInheritsParentOffsetSnapshotAndAllowsExplicitOverride(bool asynchronous, bool deprecated, bool sequential, bool disable)
@@ -88,99 +76,6 @@ namespace OceanBaseConnector.UnitTests
         public Task RefCursorParentOffsetFunctionReturnUsesTheSameDefault(bool asynchronous)
             => ReadRefCursorPagesAndRelease(asynchronous, false, true, commandFetchSize: 1,
                 cursorOffset: true, commandCursorOffset: true, function: true);
-
-        internal static async Task ReadRefCursorPagesAndRelease(bool async, bool deprecated, bool sequential, int slowThreshold = 0, int commandFetchSize = 0, CommandBehavior behavior = CommandBehavior.Default, bool advanceWithoutRead = false, bool cursorOffset = false, bool invalidInitialTail = false, bool commandCursorOffset = false, bool? readerCursorOffset = null, bool function = false)
-        {
-            var server = Server(async channel =>
-            {
-
-                var execute = await StatementCommand(channel, 0xa1, deprecated);
-                Assert.Equal(0, execute[5]);
-                var request = new ByteCursor(execute); request.Skip(10);
-                Assert.Equal(function ? "BEGIN ? := pkg.open_cursor(); END;" : "BEGIN pkg.open_cursor(?); END;", Encoding.UTF8.GetString(request.ReadLengthEncodedBytes()));
-                await channel.WritePacketAsync(OracleExecuteHeader(1, 1, 4));
-                await channel.WritePacketAsync(Column("c", 163));
-                if (!deprecated) await channel.WritePacketAsync(Eof());
-                await channel.WritePacketAsync(Column("c", 163));
-                if (!deprecated) await channel.WritePacketAsync(Eof());
-                await channel.WritePacketAsync(new byte[] { 0, 0, 91, 0, 0, 0 });
-                await channel.WritePacketAsync(CursorTerminator(2, deprecated));
-                await channel.WritePacketAsync(Ok());
-                for (var page = 0; page < 2; page++)
-                {
-                    channel.BeginCommand();
-                    Assert.Equal(cursorOffset ? new byte[] { 28, 91, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0 }
-                        : new byte[] { 28, 91, 0, 0, 0, 2, 0, 0, 0 }, await StatementCommand(channel, 28, deprecated));
-                    await CursorMetadata(channel, 2, deprecated, omitTerminator: deprecated);
-                    await channel.WritePacketAsync(CursorRow(page * 2 + 1));
-                    if (page == 0) await channel.WritePacketAsync(CursorRow(2));
-                    await channel.WritePacketAsync(CursorTerminator(page == 0 ? (byte)66 : (byte)130, deprecated));
-                    if (cursorOffset) await channel.WritePacketAsync(Ok(invalidInitialTail ? (byte)99 : page == 0 ? (byte)2 : (byte)3));
-                    if (invalidInitialTail) return;
-                }
-                for (var i = 0; i < 2; i++)
-                {
-                    channel.BeginCommand();
-                    var close = await StatementCommand(channel, 25, deprecated);
-                    Assert.Equal(new byte[] { 25, i == 0 ? (byte)91 : (byte)42, 0, 0, 0 }, close);
-                }
-                channel.BeginCommand(); await Query(channel, "after", deprecated); await channel.WritePacketAsync(Ok(1));
-            }, deprecated, serverVersion: "4.3.5.0");
-            using var connection = new OceanBaseConnection(Configuration(server.Port) + ";Use Oracle Prepare Execute=true;Slow Query Threshold=" + slowThreshold);
-            try
-            {
-                await connection.OpenAsync();
-                var command = (OceanBaseCommand)connection.CreateCommand(); command.CommandType = CommandType.StoredProcedure; command.CommandText = "pkg.open_cursor";
-                command.FetchSize = commandFetchSize; command.UseCursorOffset = commandCursorOffset;
-                var parameter = new OceanBaseParameter { ParameterName = "c", Direction = function ? ParameterDirection.ReturnValue : ParameterDirection.Output, OceanBaseDbType = OceanBaseDbType.RefCursor };
-                command.Parameters.Add(parameter);
-                Assert.Equal(0, async ? await command.ExecuteNonQueryAsync() : command.ExecuteNonQuery());
-                using var cursor = Assert.IsType<OceanBaseRefCursor>(parameter.Value);
-                command.UseCursorOffset = false;
-                command.Dispose(); // The output cursor owns the parent statement after command disposal.
-                Assert.Throws<ArgumentOutOfRangeException>(() => { cursor.GetDataReader(0, default); });
-                await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => cursor.GetDataReaderAsync(0, default, default));
-                Assert.Throws<NotSupportedException>(() => { cursor.GetDataReader(2, CommandBehavior.SchemaOnly); });
-                using var canceled = new CancellationTokenSource(); canceled.Cancel();
-                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cursor.GetDataReaderAsync(cancellationToken: canceled.Token));
-                var readerBehavior = behavior | (sequential ? CommandBehavior.SequentialAccess : CommandBehavior.Default);
-                var explicitOffset = readerCursorOffset ?? (cursorOffset && !commandCursorOffset ? true : (bool?)null);
-                using var reader = explicitOffset.HasValue
-                    ? async ? await cursor.GetDataReaderAsync(2, explicitOffset.Value, readerBehavior, CancellationToken.None) : cursor.GetDataReader(2, explicitOffset.Value, readerBehavior)
-                    : async ? await cursor.GetDataReaderAsync(2, readerBehavior) : cursor.GetDataReader(2, readerBehavior);
-                if (invalidInitialTail)
-                {
-                    for (var i = 1L; i <= 2; i++) { Assert.True(async ? await reader.ReadAsync() : reader.Read()); Assert.Equal(i, reader.GetInt64(0)); }
-                    var error = await Assert.ThrowsAsync<OceanBaseException>(async () => { if (async) await reader.ReadAsync(); else reader.Read(); });
-                    Assert.False(error.IsExecutionOutcomeUnknown); Assert.Equal(ConnectionState.Broken, connection.State);
-                }
-                else
-                {
-                    if (slowThreshold > 0) await Task.Delay(30);
-                    Assert.Equal("n", reader.GetName(0)); Assert.Equal(typeof(long), reader.GetFieldType(0));
-                    if (!advanceWithoutRead)
-                    {
-                        var rows = (behavior & CommandBehavior.SingleRow) != 0 ? 1 : 3;
-                        for (var i = 1L; i <= rows; i++) { Assert.True(async ? await reader.ReadAsync() : reader.Read()); Assert.Equal(i, reader.GetInt64(0)); }
-                        Assert.False(async ? await reader.ReadAsync() : reader.Read());
-                    }
-                    Assert.False(async ? await reader.NextResultAsync() : reader.NextResult());
-                    Assert.False(await reader.ReadAsync()); Assert.False(reader.NextResult());
-                    Assert.Throws<InvalidOperationException>(() => cursor.GetDataReader());
-                    cursor.Dispose();
-                    using var after = connection.CreateCommand(); after.CommandText = "after";
-                    Assert.Equal(1, await after.ExecuteNonQueryAsync());
-                }
-            }
-            finally { connection.Close(); server.Stop(); }
-            await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-        private static OceanBaseCommand RefCursorCall(OceanBaseConnection connection, int count = 1)
-        {
-            var command = connection.CreateCommand(); command.CommandType = CommandType.StoredProcedure; command.CommandText = "pkg.open_cursor";
-            for (var i = 0; i < count; i++) command.Parameters.Add(new OceanBaseParameter { ParameterName = "c" + i, Direction = ParameterDirection.Output, OceanBaseDbType = OceanBaseDbType.RefCursor, Value = "old" });
-            return (OceanBaseCommand)command;
-        }
 
         [Fact]
         public void RefCursorOutputCaptureRejectsTrailingIdentifierBytes()
@@ -234,18 +129,6 @@ namespace OceanBaseConnector.UnitTests
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
 
-        private static async Task RefCursorOutput(PacketChannel channel, int count = 1, byte[]? row = null, bool empty = false, bool error = false)
-        {
-            await channel.WritePacketAsync(OracleExecuteHeader((ushort)count, (ushort)count, 4));
-            for (var i = 0; i < count; i++) await channel.WritePacketAsync(Column("c" + i, 163));
-            await channel.WritePacketAsync(Eof());
-            for (var i = 0; i < count; i++) await channel.WritePacketAsync(Column("c" + i, 163));
-            await channel.WritePacketAsync(Eof());
-            if (!empty) await channel.WritePacketAsync(row ?? new byte[] { 0, 0, 91, 0, 0, 0 });
-            await channel.WritePacketAsync(Eof());
-            await channel.WritePacketAsync(error ? Error() : Ok());
-        }
-
         [Theory]
         [InlineData(ParameterDirection.Input)]
         [InlineData(ParameterDirection.InputOutput)]
@@ -274,34 +157,6 @@ namespace OceanBaseConnector.UnitTests
         [InlineData(true)]
         public Task PreparedRefCursorOldHandleAndCommandCannotUseOrCloseReopenedConnection(bool asynchronous)
             => RefCursorOldHandleAndCommandCannotUseOrCloseReopenedConnectionCore(asynchronous, prepared: true);
-
-        private static async Task RefCursorOldHandleAndCommandCannotUseOrCloseReopenedConnectionCore(bool asynchronous, bool prepared)
-        {
-            var oldServer = Server(async channel =>
-            {
-                if (prepared) { await StatementCommand(channel, 22); await Prepared(channel, 42, 1); }
-                await StatementCommand(channel, 0xa1); await RefCursorOutput(channel);
-                await AssertOracleExecuteTransportClosed(channel);
-            }, serverVersion: "4.2.0");
-            var newServer = Server(async channel => { await Query(channel, "new"); await channel.WritePacketAsync(Ok(1)); });
-            using var connection = new OceanBaseConnection(Configuration(oldServer.Port) + ";Use Oracle Prepare Execute=true;Pooling=true");
-            try
-            {
-                if (asynchronous) await connection.OpenAsync(); else connection.Open();
-                using var command = RefCursorCall(connection);
-                if (prepared) { if (asynchronous) await command.PrepareAsync(); else command.Prepare(); }
-                if (asynchronous) await command.ExecuteNonQueryAsync(); else command.ExecuteNonQuery();
-                using var cursor = Assert.IsType<OceanBaseRefCursor>(command.Parameters[0].Value);
-                connection.Close(); await oldServer.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-                connection.ConnectionString = Configuration(newServer.Port);
-                if (asynchronous) await connection.OpenAsync(); else connection.Open();
-                Assert.Throws<InvalidOperationException>(() => { cursor.GetDataReader(); }); cursor.Dispose(); command.Dispose();
-                Assert.Equal(ConnectionState.Open, connection.State); using var after = connection.CreateCommand(); after.CommandText = "new";
-                Assert.Equal(1, asynchronous ? await after.ExecuteNonQueryAsync() : after.ExecuteNonQuery());
-            }
-            finally { connection.Close(); oldServer.Stop(); newServer.Stop(); }
-            await newServer.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
 
         [Theory]
         [InlineData(false)]
@@ -467,27 +322,6 @@ namespace OceanBaseConnector.UnitTests
         public Task RefCursorEarlyReaderOrCursorCloseDestroysUnreadSession(bool disposeCursor)
             => RefCursorEarlyReaderOrCursorCloseDestroysUnreadSessionCore(disposeCursor);
 
-        private static async Task RefCursorEarlyReaderOrCursorCloseDestroysUnreadSessionCore(bool disposeCursor, CommandBehavior behavior = CommandBehavior.Default)
-        {
-            var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var server = Server(async channel =>
-            {
-                await StatementCommand(channel, 0xa1); await RefCursorOutput(channel);
-                await StatementCommand(channel, 28); await CursorMetadata(channel, 2); await channel.WritePacketAsync(CursorRow(1));
-                ready.SetResult(); await AssertOracleExecuteTransportClosed(channel);
-            }, serverVersion: "4.2.0");
-            using var connection = new OceanBaseConnection(Configuration(server.Port) + ";Use Oracle Prepare Execute=true");
-            try
-            {
-                await connection.OpenAsync(); using var command = RefCursorCall(connection); await command.ExecuteNonQueryAsync();
-                using var cursor = Assert.IsType<OceanBaseRefCursor>(command.Parameters[0].Value); using var reader = await cursor.GetDataReaderAsync(behavior: behavior);
-                await ready.Task.WaitAsync(TimeSpan.FromSeconds(10)); Assert.True(await reader.ReadAsync());
-                if (disposeCursor) cursor.Dispose(); else reader.Close();
-                Assert.Equal(ConnectionState.Broken, connection.State); await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-            }
-            finally { connection.Close(); server.Stop(); }
-        }
-
         [Theory]
         [InlineData(false, false)]
         [InlineData(true, false)]
@@ -496,40 +330,6 @@ namespace OceanBaseConnector.UnitTests
         public Task RefCursorFetchCancellationOrTimeoutDoesNotReclassifyCompletedSql(bool timeout, bool nextPage)
             => RefCursorFetchCancellationOrTimeoutDoesNotReclassifyCompletedSqlCore(timeout, nextPage);
 
-        private static async Task RefCursorFetchCancellationOrTimeoutDoesNotReclassifyCompletedSqlCore(bool timeout, bool nextPage, CommandBehavior behavior = CommandBehavior.Default)
-        {
-            var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var server = Server(async channel =>
-            {
-                await StatementCommand(channel, 0xa1); await RefCursorOutput(channel);
-                await StatementCommand(channel, 28);
-                if (nextPage)
-                {
-                    await CursorMetadata(channel, 2); await channel.WritePacketAsync(CursorRow(1)); await channel.WritePacketAsync(CursorTerminator(66, false));
-                    await StatementCommand(channel, 28);
-                }
-                ready.SetResult(); await AssertOracleExecuteTransportClosed(channel);
-            }, serverVersion: "4.2.0");
-            using var connection = new OceanBaseConnection(Configuration(server.Port) + ";Use Oracle Prepare Execute=true");
-            using var cancellation = new CancellationTokenSource();
-            try
-            {
-                await connection.OpenAsync(); using var command = RefCursorCall(connection); command.CommandTimeout = timeout ? 1 : 10; await command.ExecuteNonQueryAsync();
-                using var cursor = Assert.IsType<OceanBaseRefCursor>(command.Parameters[0].Value);
-                async Task Fetch()
-                {
-                    using var reader = await cursor.GetDataReaderAsync(1, behavior, cancellation.Token);
-                    Assert.True(await reader.ReadAsync()); await reader.ReadAsync(cancellation.Token);
-                }
-                var fetching = Fetch(); await ready.Task.WaitAsync(TimeSpan.FromSeconds(10)); if (!timeout) cancellation.Cancel();
-                var error = await Record.ExceptionAsync(() => fetching.WaitAsync(TimeSpan.FromSeconds(10)));
-                if (timeout) Assert.IsType<TimeoutException>(error);
-                else Assert.Equal(cancellation.Token, Assert.IsAssignableFrom<OperationCanceledException>(error).CancellationToken);
-                Assert.Equal(ConnectionState.Broken, connection.State); await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-            }
-            finally { connection.Close(); server.Stop(); }
-        }
-
         [Theory]
         [InlineData("error")]
         [InlineData("no-progress")]
@@ -537,48 +337,5 @@ namespace OceanBaseConnector.UnitTests
         [InlineData("changed-metadata")]
         public Task RefCursorBadFetchBreaksSessionWithoutClaimingSqlOutcomeUnknown(string kind)
             => RefCursorBadFetchBreaksSessionWithoutClaimingSqlOutcomeUnknownCore(kind);
-
-        private static async Task RefCursorBadFetchBreaksSessionWithoutClaimingSqlOutcomeUnknownCore(string kind, CommandBehavior behavior = CommandBehavior.Default)
-        {
-            var server = Server(async channel =>
-            {
-                await StatementCommand(channel, 0xa1); await RefCursorOutput(channel);
-                await StatementCommand(channel, 28);
-                if (kind == "error")
-                {
-                    if (behavior != CommandBehavior.Default)
-                    {
-                        await CursorMetadata(channel, 2); await channel.WritePacketAsync(CursorRow(1)); await channel.WritePacketAsync(CursorTerminator(66, false));
-                        await StatementCommand(channel, 28);
-                    }
-                    await channel.WritePacketAsync(Error());
-                }
-                else
-                {
-                    await CursorMetadata(channel, 2);
-                    if (kind != "no-progress") await channel.WritePacketAsync(CursorRow(1));
-                    if (kind == "extra-row") await channel.WritePacketAsync(CursorRow(2));
-                    else await channel.WritePacketAsync(CursorTerminator(66, false));
-                    if (kind == "changed-metadata")
-                    {
-                        await StatementCommand(channel, 28); await channel.WritePacketAsync(new byte[] { 1 }); await channel.WritePacketAsync(Column("changed", 8));
-                    }
-                }
-                await AssertOracleExecuteTransportClosed(channel);
-            }, serverVersion: "4.2.0");
-            using var connection = new OceanBaseConnection(Configuration(server.Port) + ";Use Oracle Prepare Execute=true");
-            try
-            {
-                await connection.OpenAsync(); using var command = RefCursorCall(connection); await command.ExecuteNonQueryAsync();
-                using var cursor = Assert.IsType<OceanBaseRefCursor>(command.Parameters[0].Value);
-                var error = await Assert.ThrowsAsync<OceanBaseException>(async () =>
-                {
-                    using var reader = await cursor.GetDataReaderAsync(1, behavior); while (await reader.ReadAsync()) { }
-                });
-                Assert.False(error.IsExecutionOutcomeUnknown); Assert.Equal(ConnectionState.Broken, connection.State);
-                await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-            }
-            finally { connection.Close(); server.Stop(); }
-        }
-    }
+}
 }

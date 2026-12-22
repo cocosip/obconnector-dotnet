@@ -10,18 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> ClosingLobReaderCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var character in new[] { false, true })
-                    foreach (var shape in new[] { "root", "named", "anonymous" })
-                        foreach (var owned in new[] { false, true })
-                            foreach (var sequential in new[] { false, true })
-                                if (shape != "named" || !owned) yield return new object[] { asynchronous, character, shape, owned, sequential };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchLobReaderLifetimeTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(ClosingLobReaderCases))]
         public async Task ClosingMultiSendReaderKeepsLobsReadableBetweenDrainAndClose(bool asynchronous, bool character, string shape, bool owned, bool sequential)
@@ -184,5 +173,5 @@ namespace OceanBaseConnector.UnitTests
             finally { foreach (var lob in handles) lob.Dispose(); connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

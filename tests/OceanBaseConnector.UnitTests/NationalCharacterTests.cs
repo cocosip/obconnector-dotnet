@@ -11,32 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-
-        private static async Task<byte[]> ReadNationalClientCommand(PacketChannel channel, string national, bool deprecated = false)
-        {
-            channel.BeginCommand();
-            var request = await channel.ReadPacketAsync();
-            while (request[0] == 3)
-            {
-                var sql = Encoding.UTF8.GetString(request, 1, request.Length - 1);
-                if (sql == SessionTimeZoneSql) await TimeZoneReply(channel, deprecated: deprecated);
-                else if (sql == NationalCharacterSetSql) await NationalCharacterSetReply(channel, national, deprecated: deprecated);
-                else break;
-                channel.BeginCommand(); request = await channel.ReadPacketAsync();
-            }
-            return request;
-        }
-
-        public static IEnumerable<object[]> NationalCases()
-        {
-            foreach (var name in new[] { "utf8mb4", "utf16" }.Concat(TestInfrastructure.ClientCharacterSetFixture.Samples.Select(s => s.Name)))
-                foreach (var async in new[] { false, true })
-                    foreach (var binary in new[] { false, true })
-                        foreach (var sequential in new[] { false, true }) yield return new object[] { name, async, binary, sequential };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_NationalCharacterTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(NationalCases))]
         public async Task NationalCharacterPublicReaderAndParametersPreserveUnicode(string name, bool asynchronous, bool binary, bool sequential)
@@ -465,5 +440,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

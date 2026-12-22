@@ -13,40 +13,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static LoopbackServer IdentityProbeServer(Func<PacketChannel, Task> exchange) => LoopbackServer.Start(async client =>
-        {
-            var channel = new PacketChannel(client.GetStream());
-            await channel.WritePacketAsync(ProtocolFixture.Load("initial-handshake-oceanbase").Payload);
-            await channel.ReadPacketAsync(); await channel.WritePacketAsync(Ok()); channel.BeginCommand();
-            await Query(channel, "select ob_version(), @@ob_compatibility_mode from dual");
-            await exchange(channel);
-        });
-
-        private static async Task OracleOutputReply(PacketChannel channel, bool deprecated, uint flags = 4, bool rows = true, bool extraRow = false, bool metadataOutput = false)
-        {
-            await channel.WritePacketAsync(OracleExecuteHeader(2, 1, flags));
-            await channel.WritePacketAsync(Column("in", 8)); await channel.WritePacketAsync(Column("out", 8));
-            if (!deprecated) await channel.WritePacketAsync(Eof());
-            await channel.WritePacketAsync(Column("output", 8));
-            if (!deprecated) await channel.WritePacketAsync(metadataOutput ? new byte[] { 254, 0, 0, 0, 16 } : Eof());
-            if (rows) await channel.WritePacketAsync(new byte[] { 0, 0, 42, 0, 0, 0, 0, 0, 0, 0 });
-            if (extraRow) await channel.WritePacketAsync(new byte[] { 0, 0, 43, 0, 0, 0, 0, 0, 0, 0 });
-            var end = deprecated ? Ok() : Eof(); if (deprecated) end[0] = 254;
-            await channel.WritePacketAsync(end);
-        }
-
-        public static IEnumerable<object[]> OraclePublicExecutionCases()
-        {
-            foreach (var async in new[] { false, true })
-                foreach (var sequential in new[] { false, true })
-                    foreach (var deprecated in new[] { false, true })
-                        foreach (var function in new[] { false, true })
-                            foreach (var metadataOutput in new[] { false, true })
-                                if (!deprecated || !metadataOutput) yield return new object[] { async, sequential, deprecated, function, metadataOutput };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleProcedureExecutionTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(OraclePublicExecutionCases))]
         public async Task OracleProcedurePublishesOnlyAfterTailAndReusesVersionAndClosesStatements(bool async, bool sequential, bool deprecated, bool function, bool metadataOutput)
@@ -199,35 +166,6 @@ namespace OceanBaseConnector.UnitTests
         public async Task OracleReturningIntoUsesBinaryBindingsAndPublishesZeroRowsAsNull(bool async, uint flags, bool empty)
             => await OracleReturningIntoUsesBinaryBindingsAndPublishesZeroRowsAsNullCore(async, flags, empty);
 
-        private static async Task OracleReturningIntoUsesBinaryBindingsAndPublishesZeroRowsAsNullCore(bool async, uint flags, bool empty, int fetchSize = 0)
-        {
-            const string sql = "update t set x=? returning x into ?";
-            var inout = flags == 3 && !empty;
-            var server = Server(async channel =>
-            {
-
-                var request = await StatementCommand(channel, 0xa1);
-                var encoded = inout ? new byte[] { 0, 1, 8, 0, 8, 0, 7, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0 }
-                    : new byte[] { 2, 1, 8, 0, 6, 0, 7, 0, 0, 0, 0, 0, 0, 0 };
-                Assert.Equal(OraclePrepareExecutePacket.Build(0, sql, 2, encoded), request);
-                await OracleOutputReply(channel, false, flags, rows: !empty); await channel.WritePacketAsync(Ok(empty ? (byte)0 : (byte)1));
-                await StatementCommand(channel, 25);
-            }, serverVersion: "2.2.76");
-            using var connection = new OceanBaseConnection(Configuration(server.Port) + ";Use Oracle Prepare Execute=true");
-            try
-            {
-                await connection.OpenAsync(); var command = (OceanBaseCommand)connection.CreateCommand(); command.FetchSize = fetchSize; command.CommandText = "update t set x=:input returning x into :output";
-                command.Parameters.Add(new OceanBaseParameter { ParameterName = "input", Value = 7L });
-                var output = new OceanBaseParameter { ParameterName = "output", Direction = inout ? ParameterDirection.InputOutput : ParameterDirection.Output, Value = inout ? (object)8L : "old" };
-                command.Parameters.Add(output);
-                Assert.Null(async ? await command.ExecuteScalarAsync() : command.ExecuteScalar());
-                Assert.Equal(empty ? DBNull.Value : (object)42L, output.Value);
-                if (async) await command.DisposeAsync(); else command.Dispose();
-            }
-            finally { connection.Close(); server.Stop(); }
-            await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
         [Theory]
         [InlineData(false, false)]
         [InlineData(true, false)]
@@ -236,42 +174,6 @@ namespace OceanBaseConnector.UnitTests
         public async Task OracleOutputWaitsForAllResultsAndEarlyClosePreservesOldValue(bool async, bool earlyClose)
             => await OracleOutputWaitsForAllResultsAndEarlyClosePreservesOldValueCore(async, earlyClose);
 
-        private static async Task OracleOutputWaitsForAllResultsAndEarlyClosePreservesOldValueCore(bool async, bool earlyClose, int fetchSize = 0)
-        {
-            var server = Server(async channel =>
-            {
-                await StatementCommand(channel, 0xa1);
-                await OracleOutputReply(channel, false); await channel.WritePacketAsync(Ok(status: 14));
-                if (earlyClose) { await AssertOracleExecuteTransportClosed(channel); return; }
-                await channel.WritePacketAsync(new byte[] { 1 }); await channel.WritePacketAsync(Column("visible", 8));
-                await channel.WritePacketAsync(Eof());
-                await channel.WritePacketAsync(new byte[] { 0, 0, 55, 0, 0, 0, 0, 0, 0, 0 }); await channel.WritePacketAsync(Eof());
-                await StatementCommand(channel, 25);
-            }, serverVersion: "4.0.0");
-            using var connection = new OceanBaseConnection(Configuration(server.Port) + ";Use Oracle Prepare Execute=true");
-            try
-            {
-                await connection.OpenAsync(); var command = (OceanBaseCommand)connection.CreateCommand(); command.FetchSize = fetchSize; command.CommandType = CommandType.StoredProcedure; command.CommandText = "p";
-                command.Parameters.Add(new OceanBaseParameter { ParameterName = "input", Value = 7L });
-                var output = new OceanBaseParameter { ParameterName = "output", Direction = ParameterDirection.Output, Value = "old" }; command.Parameters.Add(output);
-                using var reader = async ? await command.ExecuteReaderAsync() : command.ExecuteReader();
-                Assert.Equal("old", output.Value); Assert.Equal(0, reader.FieldCount);
-                if (!earlyClose)
-                {
-                    Assert.True(async ? await reader.NextResultAsync() : reader.NextResult());
-                    Assert.Equal("old", output.Value); Assert.True(async ? await reader.ReadAsync() : reader.Read()); Assert.Equal(55L, reader.GetInt64(0));
-                    Assert.False(async ? await reader.ReadAsync() : reader.Read()); Assert.Equal(42L, output.Value);
-                    Assert.False(async ? await reader.NextResultAsync() : reader.NextResult());
-                }
-                if (async) await reader.CloseAsync(); else reader.Close();
-                if (earlyClose) Assert.Equal("old", output.Value);
-                if (async) await command.DisposeAsync(); else command.Dispose();
-                await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-            }
-            finally { connection.Close(); server.Stop(); }
-            await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
         [Theory]
         [InlineData(false, false)]
         [InlineData(true, false)]
@@ -279,31 +181,6 @@ namespace OceanBaseConnector.UnitTests
         [InlineData(true, true)]
         public async Task OracleOutputErrorsNeverPublishAndKnownErrorsAllowSessionReuse(bool async, bool laterError)
             => await OracleOutputErrorsNeverPublishAndKnownErrorsAllowSessionReuseCore(async, laterError);
-
-        private static async Task OracleOutputErrorsNeverPublishAndKnownErrorsAllowSessionReuseCore(bool async, bool laterError, int fetchSize = 0)
-        {
-            var server = Server(async channel =>
-            {
-                await StatementCommand(channel, 0xa1);
-                await OracleOutputReply(channel, false);
-                if (laterError) await channel.WritePacketAsync(Ok(status: 14));
-                await channel.WritePacketAsync(Error());
-                await StatementCommand(channel, 25); channel.BeginCommand(); await Query(channel, "after error"); await channel.WritePacketAsync(Ok(1));
-            }, serverVersion: "4.2.0");
-            using var connection = new OceanBaseConnection(Configuration(server.Port) + ";Use Oracle Prepare Execute=true");
-            try
-            {
-                await connection.OpenAsync(); var command = (OceanBaseCommand)connection.CreateCommand(); command.FetchSize = fetchSize; command.CommandType = CommandType.StoredProcedure; command.CommandText = "p";
-                command.Parameters.Add(new OceanBaseParameter { ParameterName = "input", Value = 7L });
-                var output = new OceanBaseParameter { ParameterName = "output", Direction = ParameterDirection.InputOutput, Value = 8L }; command.Parameters.Add(output);
-                var error = await Assert.ThrowsAsync<OceanBaseException>(async () => { if (async) await command.ExecuteNonQueryAsync(); else command.ExecuteNonQuery(); });
-                Assert.False(error.IsExecutionOutcomeUnknown); Assert.Equal(1064, error.ServerErrorCode); Assert.Equal(8L, output.Value);
-                if (async) await command.DisposeAsync(); else command.Dispose();
-                using var after = connection.CreateCommand(); after.CommandText = "after error"; Assert.Equal(1, await after.ExecuteNonQueryAsync());
-            }
-            finally { connection.Close(); server.Stop(); }
-            await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
 
         [Theory]
         [InlineData(false, "flags")]
@@ -401,45 +278,6 @@ namespace OceanBaseConnector.UnitTests
         public async Task OpeningIdentityAndOutputCancellationNeverPublishOrReplay(bool async, bool versionProbe, bool timeout)
             => await OpeningIdentityAndOutputCancellationNeverPublishOrReplayCore(async, versionProbe, timeout);
 
-        private static async Task OpeningIdentityAndOutputCancellationNeverPublishOrReplayCore(bool async, bool versionProbe, bool timeout, int fetchSize = 0)
-        {
-            var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var server = versionProbe ? IdentityProbeServer(async channel =>
-            {
-                waiting.SetResult(); await AssertOracleExecuteTransportClosed(channel);
-            }) : Server(async channel =>
-            {
-                await StatementCommand(channel, 0xa1); await OracleOutputReply(channel, false);
-                waiting.SetResult(); await AssertOracleExecuteTransportClosed(channel);
-            }, serverVersion: "4.2.0");
-            using var cancellation = new CancellationTokenSource();
-            using var connection = new OceanBaseConnection(Configuration(server.Port) + ";Use Oracle Prepare Execute=true" + (versionProbe && timeout ? ";Connection Timeout=1" : ""));
-            try
-            {
-                if (!versionProbe) await connection.OpenAsync(); using var command = (OceanBaseCommand)connection.CreateCommand(); command.FetchSize = fetchSize; command.CommandType = CommandType.StoredProcedure; command.CommandText = "p";
-                command.CommandTimeout = timeout ? 1 : 5;
-                command.Parameters.Add(new OceanBaseParameter { ParameterName = "in", Value = 7L });
-                var output = new OceanBaseParameter { ParameterName = "out", Direction = ParameterDirection.Output, Value = "old" }; command.Parameters.Add(output);
-                Task executing = versionProbe
-                    ? async ? connection.OpenAsync(cancellation.Token) : Task.Run(connection.Open)
-                    : async ? command.ExecuteNonQueryAsync(cancellation.Token) : Task.Run(command.ExecuteNonQuery);
-                await waiting.Task.WaitAsync(TimeSpan.FromSeconds(10));
-                if (!timeout) { if (async) cancellation.Cancel(); else if (versionProbe) connection.Close(); else command.Cancel(); }
-                var error = await Record.ExceptionAsync(() => executing.WaitAsync(TimeSpan.FromSeconds(10)));
-                if (!versionProbe) { var unknown = Assert.IsType<OceanBaseException>(error); Assert.True(unknown.IsExecutionOutcomeUnknown); error = unknown.InnerException; }
-                if (timeout) Assert.IsType<TimeoutException>(error);
-                else
-                {
-                    var canceled = Assert.IsAssignableFrom<OperationCanceledException>(error);
-                    if (async) Assert.Equal(cancellation.Token, canceled.CancellationToken);
-                }
-                Assert.Equal("old", output.Value); Assert.Equal(versionProbe ? ConnectionState.Closed : ConnectionState.Broken, connection.State);
-                await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-            }
-            finally { connection.Close(); server.Stop(); }
-            await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
@@ -498,26 +336,6 @@ namespace OceanBaseConnector.UnitTests
         public async Task OracleProcedureWithoutParametersUsesPrepareExecuteAndClosesItsId(bool async)
             => await OracleProcedureWithoutParametersUsesPrepareExecuteAndClosesItsIdCore(async);
 
-        private static async Task OracleProcedureWithoutParametersUsesPrepareExecuteAndClosesItsIdCore(bool async, int fetchSize = 0)
-        {
-            var server = Server(async channel =>
-            {
-
-                Assert.Equal(OraclePrepareExecutePacket.Build(0, "BEGIN p(); END;", 0, Array.Empty<byte>()), await StatementCommand(channel, 0xa1));
-                await channel.WritePacketAsync(OracleExecuteHeader(0, 0, 0, rows: false)); await channel.WritePacketAsync(Ok(3));
-                await StatementCommand(channel, 25);
-            }, serverVersion: "2.2.76.0");
-            using var connection = new OceanBaseConnection(Configuration(server.Port) + ";Use Oracle Prepare Execute=true");
-            try
-            {
-                await connection.OpenAsync(); var command = (OceanBaseCommand)connection.CreateCommand(); command.FetchSize = fetchSize; command.CommandText = "p"; command.CommandType = CommandType.StoredProcedure;
-                Assert.Equal(3, async ? await command.ExecuteNonQueryAsync() : command.ExecuteNonQuery());
-                if (async) await command.DisposeAsync(); else command.Dispose();
-            }
-            finally { connection.Close(); server.Stop(); }
-            await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
@@ -542,5 +360,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

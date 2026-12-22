@@ -390,7 +390,7 @@ namespace OceanBaseConnector
                 if (options.ConnectRetryCount > 0 || credentialProvider != null || pool != null && resolver != null)
                 {
                     RouteBudget = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token);
-                    if (options.ConnectionTimeoutSeconds > 0) RouteBudget.CancelAfter(TimeSpan.FromSeconds(options.ConnectionTimeoutSeconds));
+                    if (options.ConnectionTimeoutSeconds > 0) RouteBudget.CancelAfter(TestHooks.ScaleTimeout(TimeSpan.FromSeconds(options.ConnectionTimeoutSeconds)));
                 }
             }
             internal OceanBaseConnectionOptions Options { get; }

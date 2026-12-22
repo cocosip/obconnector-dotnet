@@ -13,25 +13,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static byte[] ComplexColumn(string schema = "Owner", string name = "Thing", long version = 0, byte element = 203)
-        {
-            using var stream = new MemoryStream(); using var writer = new BinaryWriter(stream);
-            writer.Write(Column("complex", 160));
-            PreparedParameters.WriteBytes(writer, Encoding.UTF8.GetBytes(schema));
-            PreparedParameters.WriteBytes(writer, Encoding.UTF8.GetBytes(name));
-            if (version < 251) writer.Write((byte)version);
-            else { writer.Write((byte)254); writer.Write((ulong)version); }
-            if (name.Length == 0) writer.Write(element);
-            return stream.ToArray();
-        }
-
-        private static OceanBaseComplexType ComplexResultType(bool collection, params OceanBaseComplexMember[] members)
-            => new OceanBaseComplexType(null!, "Owner", "Thing", collection, members);
-        private static OceanBaseComplexMember ComplexResultScalar(string name, byte type)
-            => new OceanBaseComplexMember(name, null, "RAW", null, new ComplexType(type));
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ComplexResultTests: TextCommandTests { 
         [Theory]
         [InlineData("Thing")]
         [InlineData("")]
@@ -601,5 +583,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

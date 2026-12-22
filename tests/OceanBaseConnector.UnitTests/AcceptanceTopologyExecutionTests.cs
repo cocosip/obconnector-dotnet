@@ -15,19 +15,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests;
 
-public sealed partial class TextCommandTests
-{
-    public static IEnumerable<object[]> TopologyAcceptanceRows()
-    {
-        foreach (var oracle in new[] { false, true })
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var scenario in new[] { "idle-refresh", "borrowed-isolation", "tcp-fallback" })
-                    yield return new object[] { oracle, asynchronous, scenario, false, false };
-        yield return new object[] { false, true, "idle-refresh", true, false };
-        yield return new object[] { true, false, "borrowed-isolation", true, false };
-        yield return new object[] { false, true, "idle-refresh", false, true };
-    }
-
+[Trait("Category", "Slow")] public sealed class TextCommandTests_AcceptanceTopologyExecutionTests: TextCommandTests { 
     [Theory]
     [MemberData(nameof(TopologyAcceptanceRows))]
     public async Task TopologyAcceptanceExercisesRoutesAndCleansConnections(bool oracle, bool asynchronous, string scenario, bool wrongResult, bool cancelQuery)

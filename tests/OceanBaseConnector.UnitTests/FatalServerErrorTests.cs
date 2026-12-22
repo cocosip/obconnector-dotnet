@@ -16,9 +16,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_FatalServerErrorTests: TextCommandTests {         [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task ConnectionFailureErrRetiresTheCurrentSession(bool asynchronous)
@@ -42,15 +40,6 @@ namespace OceanBaseConnector.UnitTests
             }
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
-        public static IEnumerable<object[]> FatalServerErrorRows()
-        {
-            foreach (var oracle in new[] { false, true })
-                foreach (var asynchronous in new[] { false, true })
-                    foreach (var pooled in new[] { false, true })
-                        foreach (var code in new[] { 2013, 1927, 9001 })
-                            yield return new object[] { oracle, asynchronous, pooled, code };
         }
 
         [Theory]
@@ -426,23 +415,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-
-        private static async Task<PacketChannel> FatalErrorHandshake(TcpClient client, bool oracle, CancellationToken token)
-        {
-            var channel = new PacketChannel(client.GetStream());
-            await channel.WritePacketAsync(ProtocolFixture.Load("initial-handshake-oceanbase").Payload, token);
-            await channel.ReadPacketAsync(token);
-            await channel.WritePacketAsync(oracle ? TimeZoneOk("+00:00") : Ok(status: 2), token);
-            await ServerIdentity.ReplyAsync(channel, oracle, token: token);
-            return channel;
-        }
-
-        private static byte[] ServerFailure(int code, string state)
-        {
-            var suffix = Encoding.ASCII.GetBytes("#" + state + " private server details");
-            var packet = new byte[3 + suffix.Length];
-            packet[0] = 255; packet[1] = (byte)code; packet[2] = (byte)(code >> 8);
-            suffix.CopyTo(packet, 3); return packet;
-        }
-    }
+}
 }

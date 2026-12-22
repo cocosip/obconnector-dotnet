@@ -1,12 +1,13 @@
 name: CI/CD Pipeline
 
-# 与 Locus 共享同一套 CI/CD 约定：
-#   push 默认分支(master) / PR -> master : 编译 + 测试
-#   push 版本 tag（v0.2.0 或 0.2.0）    : 编译 + 测试 + 打包 + 发布 NuGet
-# 其他分支不触发任何任务。
+# Shared CI/CD conventions with Locus:
+#   push to the default branch (master) / PR to master: build + test
+#   push a version tag (v0.2.0 or 0.2.0): build + test + pack + publish to NuGet
+# Other branches do not trigger any jobs.
 #
-# 版本号唯一来源是 Directory.Build.props 的 <Version>；eng/New-ReleaseNotes.ps1
-# 在编译前校验 tag 与版本一致且指向 HEAD，因此包版本与 tag 不会漂移。
+# The single source of the version is <Version> in Directory.Build.props;
+# eng/New-ReleaseNotes.ps1 verifies that the tag matches the version and points
+# at HEAD before the build, so the package version cannot drift from the tag.
 on:
   push:
     branches:
@@ -37,7 +38,8 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       release: ${{ steps.version.outputs.release }}
     env:
-      # 默认分支或版本 tag 的 push 才产出可发布包；PR 与手动运行只编译、测试。
+      # Only pushes to the default branch or a version tag produce publishable packages;
+      # PRs and manual runs only build and test.
       PACKAGE_BUILD: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')) }}
     steps:
       - uses: actions/checkout@v7
@@ -125,7 +127,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # 复用上一步的 Release 输出打包（--no-build --no-restore），不再重新编译。
+      # Pack from the Release output produced above (--no-build --no-restore).
       - name: Pack main/master or tag
         if: env.PACKAGE_BUILD == 'true' && runner.os == 'Windows'
         shell: pwsh
@@ -155,12 +157,11 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # 单元测试分片跑在独立 runner/进程上。xunit 的 "Driver diagnostics" 集合设置了
-  # DisableParallelization:独占期间(ConnectRetry ~147s + EndpointHealth ~120s 纯重试
-  # 间隔等待)整个进程不能跑其它用例;TextCommandTests 又单类 6648 例、串行 ~221s。
-  # 两者在同一进程只能首尾相接(实测 span 564s ≈ 321s + 221s),拆进程后互不阻塞,
-  # 墙钟≈最长的那片。第四片取补集,新增测试类自动落入 rest,不会漏跑。
-  # SecurityTests 需要证书/真实数据库,按约定不进 OceanBaseConnector.slnx。
+  # Unit test shards run on separate runners/processes; every shard still runs
+  # its complete subset. TextCommandTests is split into derived classes per
+  # partial file; sharding keeps CI wall time short. The fourth shard is the
+  # complement, so newly added test classes land in rest and are never skipped.
+  # SecurityTests needs certificates/a live database and is not in OceanBaseConnector.slnx.
   unit-tests:
     strategy:
       fail-fast: false
@@ -228,6 +229,7 @@ jobs:
           }
           dotnet test tests/OceanBaseConnector.UnitTests/OceanBaseConnector.UnitTests.csproj `
             -c Release --no-restore --no-build `
+            -p:RunSlowTests=true `
             --filter $filters['${{ matrix.shard }}'] `
             --logger "trx;LogFileName=unit-${{ matrix.shard }}.trx" `
             --results-directory TestResults/logs
@@ -243,12 +245,12 @@ jobs:
           retention-days: 7
 
   # ConsumerTests contains TCP/protocol compatibility acceptance, without TLS.
-  # 每个代表性产物资产一个分片并行跑:用例显示名里的 target 参数决定归属,
-  # net8.0/net9.0 与非参数化用例落在 shared 分片,四个分片恰好覆盖全部用例
-  # (新增用例要么带资产名、要么进 shared,不会被静默跳过)。分片各自编译,
-  # 与 build-and-test 并行,不再串行等待。测试类已按场景拆开,分片内也能并行。
+  # One shard per representative product asset: the target parameter in the
+  # test display name selects the shard; net8.0/net9.0 and non-parameterized
+  # cases go to shared. The four shards cover every case, and a new case either
+  # names an asset or lands in shared, so nothing is silently skipped. Shards
+  # build independently and run in parallel with build-and-test.
   consumer-acceptance:
-    if: startsWith(github.ref, 'refs/tags/')
     strategy:
       fail-fast: false
       matrix:
@@ -259,7 +261,7 @@ jobs:
             filter: 'DisplayName~netstandard2.1'
           - shard: net10.0
             filter: 'DisplayName~net10.0'
-          # 取反过滤:没有资产名的用例(含 net8.0/net9.0 目标)全部归到此分片。
+          # Negated filter: cases without an asset name (including net8.0/net9.0) go here.
           - shard: shared
             filter: 'DisplayName!~netstandard2.0&DisplayName!~netstandard2.1&DisplayName!~net10.0'
     runs-on: windows-latest
@@ -299,7 +301,7 @@ jobs:
       - name: Restore
         run: dotnet restore OceanBaseConnector.slnx
 
-      # 与 Windows 打包分支保持一致:消费者测试直接读取各 TFM 的 Release 产物。
+      # Match the Windows packaging leg: consumer tests read each TFM's Release assets.
       - name: Build all package assets
         run: dotnet build OceanBaseConnector.slnx -c Release --no-restore
 
@@ -307,6 +309,7 @@ jobs:
         run: >-
           dotnet test tests/OceanBaseConnector.ConsumerTests/OceanBaseConnector.ConsumerTests.csproj
           -c Release --no-restore --no-build
+          -p:RunSlowTests=true
           --filter "${{ matrix.filter }}"
           --logger "trx;LogFileName=consumer-${{ matrix.shard }}.trx"
           --results-directory TestResults/logs
@@ -320,7 +323,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # 发布只消费构建产物：不 checkout 源码、不 restore、不编译。
+  # Publishing only consumes build artifacts: no source checkout, restore or build.
   publish:
     needs: [build-and-test, unit-tests, consumer-acceptance]
     if: needs.build-and-test.outputs.release == 'true' && needs.unit-tests.result == 'success' && needs.consumer-acceptance.result == 'success'

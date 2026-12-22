@@ -19,16 +19,17 @@ namespace OceanBaseConnector.UnitTests
         {
             await using var server = Server(); var provider = new Provider(new OceanBaseCredential("private-user", "private-password", 1));
             var captured = new ConcurrentQueue<string>();
+            var scope = TestScope.Ensure();
             using var activities = new ActivityListener
             {
                 ShouldListenTo = source => source.Name == "OceanBaseConnector",
                 Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-                ActivityStopped = activity => { foreach (var tag in activity.TagObjects) captured.Enqueue(tag.Key + "=" + tag.Value); captured.Enqueue(activity.StatusDescription ?? ""); },
+                ActivityStopped = activity => { if (!TestScope.Is(scope)) return; foreach (var tag in activity.TagObjects) captured.Enqueue(tag.Key + "=" + tag.Value); captured.Enqueue(activity.StatusDescription ?? ""); },
             };
             ActivitySource.AddActivityListener(activities);
             using var metrics = new MeterListener { MeasurementsCompleted = (_, _) => { }, InstrumentPublished = (instrument, listener) => { if (instrument.Meter.Name == "OceanBaseConnector") listener.EnableMeasurementEvents(instrument); } };
-            metrics.SetMeasurementEventCallback<long>((instrument, _, tags, _) => { captured.Enqueue(instrument.Name); foreach (var tag in tags) captured.Enqueue(tag.Key + "=" + tag.Value); });
-            metrics.SetMeasurementEventCallback<double>((instrument, _, tags, _) => { captured.Enqueue(instrument.Name); foreach (var tag in tags) captured.Enqueue(tag.Key + "=" + tag.Value); });
+            metrics.SetMeasurementEventCallback<long>((instrument, _, tags, _) => { if (!TestScope.Is(scope)) return; captured.Enqueue(instrument.Name); foreach (var tag in tags) captured.Enqueue(tag.Key + "=" + tag.Value); });
+            metrics.SetMeasurementEventCallback<double>((instrument, _, tags, _) => { if (!TestScope.Is(scope)) return; captured.Enqueue(instrument.Name); foreach (var tag in tags) captured.Enqueue(tag.Key + "=" + tag.Value); });
             metrics.Start(); using var logger = new RecordingLoggerFactory();
             using var connection = new OceanBaseConnection(Configuration(server.Port), logger) { CredentialProvider = provider };
             try

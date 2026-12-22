@@ -9,9 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_LobBoundaryTests: TextCommandTests {         [Theory]
         [InlineData(false)] [InlineData(true)]
         public async Task LobMalformedLocatorGetterFailsTheOwningExchange(bool sequential)
         {
@@ -130,5 +128,5 @@ namespace OceanBaseConnector.UnitTests
             Assert.Throws<ProtocolException>(() => plan.CaptureOutput(new[] { column }, new byte[]?[] { new byte[] { 1 } }));
             Assert.Equal("original", output.Value);
         }
-    }
+}
 }

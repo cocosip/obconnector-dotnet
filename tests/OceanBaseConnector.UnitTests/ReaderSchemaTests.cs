@@ -10,23 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static byte[] SchemaColumn(string name, byte type, uint length, byte precision = 0, byte scale = 0,
-            ushort charset = 45, ushort flags = 0, string originalName = "amount", string originalTable = "ledger")
-        {
-            using var stream = new MemoryStream();
-            using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
-            foreach (var text in new[] { "def", "租户库", "l", originalTable, name, originalName })
-            {
-                var bytes = Encoding.UTF8.GetBytes(text);
-                writer.Write((byte)bytes.Length); writer.Write(bytes);
-            }
-            writer.Write((byte)12); writer.Write(charset); writer.Write(length); writer.Write(type);
-            writer.Write(flags); writer.Write(scale); writer.Write(precision); writer.Write((byte)0);
-            return stream.ToArray();
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ReaderSchemaTests: TextCommandTests { 
         [Theory]
         [InlineData(OceanBaseCompatibilityMode.MySql, 33, 120U, 40)]
         [InlineData(OceanBaseCompatibilityMode.MySql, 45, 120U, 30)]
@@ -312,5 +296,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

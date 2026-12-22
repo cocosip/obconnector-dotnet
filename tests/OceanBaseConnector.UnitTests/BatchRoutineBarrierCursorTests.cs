@@ -9,9 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchRoutineBarrierCursorTests: TextCommandTests {         [Theory]
         [InlineData(false, false)] [InlineData(true, false)]
         [InlineData(false, true)] [InlineData(true, true)]
         public async Task RoutineBarrierCursorReaderKeepsReservationAndCloseWindow(bool asynchronous, bool owned)
@@ -167,12 +165,6 @@ namespace OceanBaseConnector.UnitTests
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
 
-        public static IEnumerable<object[]> RoutineCursorCases() =>
-            from asynchronous in new[] { false, true }
-            from owned in new[] { false, true }
-            from scalar in new[] { false, true }
-            select new object[] { asynchronous, owned, scalar };
-
         [Theory]
         [MemberData(nameof(RoutineCursorCases))]
         public async Task RoutineBarrierCursorOutputsKeepTheirSessionAndPipelinedSegments(bool asynchronous, bool owned, bool scalar)
@@ -237,5 +229,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

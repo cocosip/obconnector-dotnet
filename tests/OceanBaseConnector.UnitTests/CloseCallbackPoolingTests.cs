@@ -12,19 +12,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> CloseCallbackCases()
-        {
-            foreach (var oracle in new[] { false, true })
-                foreach (var asynchronous in new[] { false, true })
-                    foreach (var transaction in new[] { false, true })
-                        foreach (var otherBorrower in new[] { false, true })
-                            foreach (var openAsync in new[] { false, true })
-                                foreach (var wait in new[] { 0, 1 })
-                                    yield return new object[] { oracle, asynchronous, transaction, otherBorrower, openAsync, wait };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_CloseCallbackPoolingTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(CloseCallbackCases))]
         public async Task ClosedCallbackReusesCapacityOnePoolAfterCapturedCleanup(bool oracle, bool asynchronous, bool transaction, bool otherBorrower, bool openAsync, int wait)
@@ -155,44 +143,5 @@ namespace OceanBaseConnector.UnitTests
                 reopen = false; logs.OnLog = null; OceanBaseConnection.ClearPool(connection); connection.Close(); stop.Cancel(); server.Stop(); await server.Completion;
             }
         }
-
-        private static LoopbackServer CallbackPoolServer(bool oracle, CancellationToken token, List<string> commands, Action? reset = null, Action? ping = null, Func<string, byte[]?>? response = null)
-            => LoopbackServer.Start(client => CallbackPoolSession(client, oracle, token, commands, reset, ping, response));
-
-        private static async Task CallbackPoolSession(TcpClient client, bool oracle, CancellationToken token, List<string> commands, Action? reset = null, Action? ping = null, Func<string, byte[]?>? response = null)
-        {
-            using (client)
-            {
-                var channel = new PacketChannel(client.GetStream());
-                await channel.WritePacketAsync(ProtocolFixture.Load("initial-handshake-oceanbase").Payload, token);
-                await channel.ReadPacketAsync(token);
-                await channel.WritePacketAsync(Ok(status: (byte)(oracle ? 6 : 2)), token);
-                await ServerIdentity.ReplyAsync(channel, oracle, token: token);
-                while (true)
-                {
-                    channel.BeginCommand();
-                    byte[] packet;
-                    try { packet = await ReadClientCommand(channel); }
-                    catch (IOException) { break; }
-                    catch (ProtocolException error) when (error.Message == "Connection closed while reading the packet.") { break; }
-                    if (packet[0] == 31)
-                    {
-                        reset?.Invoke();
-                        await channel.WritePacketAsync(Ok(status: 2), token);
-                        if (oracle) await ServerIdentity.ReplyOracleAutocommitAsync(channel, token);
-                    }
-                    else if (packet[0] == 14)
-                    {
-                        ping?.Invoke(); await channel.WritePacketAsync(Ok(status: 2), token);
-                    }
-                    else
-                    {
-                        Assert.Equal(3, packet[0]);
-                        var sql = Encoding.UTF8.GetString(packet, 1, packet.Length - 1); commands.Add(sql);
-                        await channel.WritePacketAsync(response?.Invoke(sql) ?? (sql == "set autocommit = 0" || sql == "ROLLBACK" ? Ok(status: 4) : Ok(1, 2)), token);
-                    }
-                }
-            }
-        }
-    }
+}
 }

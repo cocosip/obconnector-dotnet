@@ -9,11 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static ResultColumn IntervalColumn(bool daySecond, byte? scale = null, OceanBaseCompatibilityMode mode = OceanBaseCompatibilityMode.Oracle)
-            => ResultColumn.Parse(SchemaColumn("i", daySecond ? (byte)205 : (byte)204, 32, scale: scale ?? (daySecond ? (byte)99 : (byte)9)), mode);
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_IntervalTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)]
         [InlineData(false, true)]
@@ -292,5 +288,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

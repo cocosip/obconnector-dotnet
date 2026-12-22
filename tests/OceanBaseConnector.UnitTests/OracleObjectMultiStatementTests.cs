@@ -6,9 +6,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests;
 
-public sealed partial class TextCommandTests
-{
-    [Theory]
+[Trait("Category", "Slow")] public sealed class TextCommandTests_OracleObjectMultiStatementTests: TextCommandTests {     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]

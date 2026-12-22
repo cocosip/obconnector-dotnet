@@ -10,20 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static void InstallFaultStream(OceanBaseConnection connection, ProtocolFaultStream stream)
-        {
-            using var lease = connection.GetOpenSession().Acquire();
-            lease.Channel.ReplaceUnderlyingStream(stream); lease.Complete();
-        }
-        private static byte[] ResponseFrame(byte[] payload, byte sequence = 1)
-        {
-            var frame = new byte[payload.Length + 4];
-            frame[0] = (byte)payload.Length; frame[1] = (byte)(payload.Length >> 8); frame[2] = (byte)(payload.Length >> 16); frame[3] = sequence;
-            Array.Copy(payload, 0, frame, 4, payload.Length); return frame;
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_CommandFaultTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)]
         [InlineData(true, false)]
@@ -246,5 +233,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

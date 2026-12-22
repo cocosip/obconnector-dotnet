@@ -96,9 +96,9 @@ The following commands run from the repository root; the default gate does not a
 
 ```powershell
 dotnet build OceanBaseConnector.slnx -c Release
-dotnet test tests/OceanBaseConnector.UnitTests -c Release --no-build
+dotnet test tests/OceanBaseConnector.UnitTests -c Release --no-build -p:RunSlowTests=true
 dotnet test tests/OceanBaseConnector.DependencyInjection.Tests -c Release --no-build
-dotnet test tests/OceanBaseConnector.ConsumerTests -c Release --no-build
+dotnet test tests/OceanBaseConnector.ConsumerTests -c Release --no-build -p:RunSlowTests=true
 dotnet run --project tests/OceanBaseConnector.Acceptance -c Release --no-build -- --list
 ```
 

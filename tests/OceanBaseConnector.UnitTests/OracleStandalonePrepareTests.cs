@@ -9,16 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> OracleStandalonePrepareCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var deprecated in new[] { false, true })
-                    foreach (var shape in new[] { "text", "procedure", "function", "returning" })
-                        yield return new object[] { asynchronous, deprecated, shape };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleStandalonePrepareTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(OracleStandalonePrepareCases))]
         public async Task OracleStandalonePrepareDefersValuesAndTransfersStatementToExecution(bool asynchronous, bool deprecated, string shape)
@@ -28,75 +19,6 @@ namespace OceanBaseConnector.UnitTests
         [MemberData(nameof(OracleStandalonePrepareCases))]
         public async Task OracleOutputPositiveFetchHintPreservesPreparationAndStatementOwnership(bool asynchronous, bool deprecated, string shape)
             => await OracleStandalonePrepareDefersValuesAndTransfersStatementToExecutionCore(asynchronous, deprecated, shape, int.MaxValue);
-
-        private static async Task OracleStandalonePrepareDefersValuesAndTransfersStatementToExecutionCore(bool asynchronous, bool deprecated, string shape, int fetchSize = 0)
-        {
-            var sql = shape == "returning" ? "insert into t values (?) returning id into ?" : shape == "text" ? "BEGIN ? := ?; END;" : shape == "function" ? "BEGIN ? := pkg.func(?); END;" : "BEGIN pkg.proc(?, ?); END;";
-            var server = Server(async channel =>
-            {
-                var prepare = await StatementCommand(channel, 22, deprecated);
-                Assert.Equal(sql, System.Text.Encoding.UTF8.GetString(prepare, 1, prepare.Length - 1));
-                await Prepared(channel, 42, shape == "returning" ? (ushort)1 : (ushort)2, shape == "returning" ? (ushort)1 : (ushort)0, deprecated);
-                for (var execution = 0; execution < 2; execution++)
-                {
-                    var bytes = new ByteCursor(await StatementCommand(channel, 0xa1, deprecated));
-                    Assert.Equal(0xa1, bytes.ReadUInt8());
-                    Assert.Equal(execution == 0 ? 42u : 0u, bytes.ReadUInt32());
-                    Assert.Equal(0, bytes.ReadUInt8()); Assert.Equal(1u, bytes.ReadUInt32());
-                    Assert.Equal(sql, System.Text.Encoding.UTF8.GetString(bytes.ReadLengthEncodedBytes()));
-                    Assert.Equal(2u, bytes.ReadUInt32());
-                    await OracleOutputReply(channel, deprecated);
-                    await channel.WritePacketAsync(Ok(2));
-                    Assert.Equal(new byte[] { 25, 42, 0, 0, 0 }, await StatementCommand(channel, 25, deprecated));
-                }
-                channel.BeginCommand(); await Query(channel, "after", deprecated); await channel.WritePacketAsync(Ok(1));
-            }, deprecated, serverVersion: "4.3.5.0");
-            using var connection = new OceanBaseConnection(Configuration(server.Port) + ";Use Oracle Prepare Execute=true");
-            Exception? failure = null;
-            try
-            {
-                await connection.OpenAsync();
-                using var command = (OceanBaseCommand)connection.CreateCommand();
-                command.FetchSize = fetchSize;
-                command.CommandType = shape == "text" || shape == "returning" ? CommandType.Text : CommandType.StoredProcedure;
-                command.CommandText = shape == "returning" ? "insert into t values (:input) returning id into :result" : shape == "text" ? "BEGIN :result := :input; END;" : shape == "function" ? "pkg.func" : "pkg.proc";
-                var input = new OceanBaseParameter { ParameterName = "input", DbType = DbType.Int64, Value = "not encoded during Prepare" };
-                var output = new OceanBaseParameter { ParameterName = "result", Direction = shape == "function" ? ParameterDirection.ReturnValue : ParameterDirection.Output, Value = "unchanged" };
-                command.Parameters.Add(input); command.Parameters.Add(output);
-                for (var i = 0; i < 2; i++)
-                {
-                    if (asynchronous) await command.PrepareAsync(); else command.Prepare();
-                    Assert.Equal("unchanged", output.Value);
-                    Assert.False(command.HasSentSql);
-                    Assert.False(connection.GetOpenSession().RequiresDiscardOnReturn);
-                }
-                input.Value = 7L;
-                for (var i = 0; i < 2; i++)
-                {
-                    Assert.Equal(2, asynchronous ? await command.ExecuteNonQueryAsync() : command.ExecuteNonQuery());
-                    Assert.Equal(fetchSize, command.FetchSize);
-                    Assert.Equal(42L, output.Value); output.Value = "unchanged";
-                }
-                using var after = connection.CreateCommand(); after.CommandText = "after";
-                Assert.Equal(1, await after.ExecuteNonQueryAsync());
-            }
-            catch (Exception error) { failure = error; throw; }
-            finally
-            {
-                connection.Close(); server.Stop();
-                try { await server.Completion.WaitAsync(TimeSpan.FromSeconds(10)); }
-                catch when (failure != null) { }
-            }
-        }
-
-        private static OceanBaseCommand OracleStandaloneCall(OceanBaseConnection connection)
-        {
-            var command = (OceanBaseCommand)connection.CreateCommand();
-            command.CommandType = CommandType.StoredProcedure; command.CommandText = "pkg.proc";
-            command.Parameters.Add(new OceanBaseParameter { ParameterName = "input", DbType = DbType.Int64, Value = 7L });
-            command.Parameters.Add(new OceanBaseParameter { ParameterName = "result", Direction = ParameterDirection.Output, Value = "old" });
-            return command;
-        }
 
         [Theory]
         [InlineData(false)]
@@ -478,5 +400,5 @@ namespace OceanBaseConnector.UnitTests
                 try { await server.Completion.WaitAsync(TimeSpan.FromSeconds(10)); } catch when (failure != null) { }
             }
         }
-    }
+}
 }

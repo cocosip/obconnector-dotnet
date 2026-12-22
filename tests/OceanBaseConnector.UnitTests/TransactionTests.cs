@@ -7,28 +7,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static async Task TransactionBegin(PacketChannel channel, string level = "READ COMMITTED")
-        {
-            await Query(channel, "SET SESSION TRANSACTION ISOLATION LEVEL " + level);
-            await channel.WritePacketAsync(Ok());
-            channel.BeginCommand();
-            await Query(channel, "set autocommit = 0");
-            await channel.WritePacketAsync(Ok(status: 4));
-            channel.BeginCommand();
-        }
-
-        private static async Task TransactionEnd(PacketChannel channel, bool commit)
-        {
-            await Query(channel, commit ? "COMMIT" : "ROLLBACK");
-            await channel.WritePacketAsync(Ok(status: 4));
-            channel.BeginCommand();
-            await Query(channel, "set autocommit = 1");
-            await channel.WritePacketAsync(Ok());
-            channel.BeginCommand();
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_TransactionTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)]
         [InlineData(false, true)]
@@ -143,5 +122,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

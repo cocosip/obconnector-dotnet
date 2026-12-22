@@ -9,9 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_TransactionFailureTests: TextCommandTests {         [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task LocalTransactionDisposeRollsBackAndFailedRollbackDestroysSession(bool asynchronous)
@@ -35,14 +33,6 @@ namespace OceanBaseConnector.UnitTests
             }
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
-        // Read another packet only to prove the transport was destroyed, without assuming FIN over RST.
-        private static async Task<int> channelStreamRead(PacketChannel channel)
-        {
-            try { return (await channel.ReadPacketAsync()).Length; }
-            catch (ProtocolException) { return 0; }
-            catch (IOException) { return 0; }
         }
 
         [Theory]
@@ -72,8 +62,6 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-
-        private static Task RunSync(Action action) { action(); return Task.CompletedTask; }
 
         [Fact]
         public async Task LocalTransactionCommitErrorKeepsTransactionAvailableForRollback()
@@ -243,7 +231,7 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 
     public sealed class TransactionIsolationTests
     {

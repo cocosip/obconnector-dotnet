@@ -15,9 +15,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests;
 
-public sealed partial class TextCommandTests
-{
-    [Theory]
+[Trait("Category", "Slow")] public sealed class TextCommandTests_AcceptanceXaProcessTests: TextCommandTests {     [Theory]
     [InlineData(false, false, false, false, false, false)]
     [InlineData(false, true, false, false, false, false)]
     [InlineData(true, false, false, false, false, false)]

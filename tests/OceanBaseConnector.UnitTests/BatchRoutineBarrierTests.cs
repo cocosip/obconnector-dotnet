@@ -8,28 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> RoutineBarrierCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var api in new[] { "reader", "nonquery", "scalar", "singleResult", "singleRow" })
-                    foreach (var block in new[] { false, true }) yield return new object[] { asynchronous, api, block };
-        }
-
-        private static async Task RoutineBarrierGroup(PacketChannel channel, byte first)
-        {
-            for (var i = 0; i < 2; i++)
-            {
-                await StatementCommand(channel, 22); await Prepared(channel, (byte)(first + i), 0);
-            }
-            // Both executions must arrive before either response is sent.
-            Assert.Equal(first, (await StatementCommand(channel, 23))[1]);
-            Assert.Equal(first + 1, (await StatementCommand(channel, 23))[1]);
-            channel.BeginResponse(); await channel.WritePacketAsync(Ok(1));
-            channel.BeginResponse(); await channel.WritePacketAsync(Ok(2));
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchRoutineBarrierTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(RoutineBarrierCases))]
         public async Task BatchRoutineBarrierDefersFollowingPreflightAndPreservesPipelineSegments(bool asynchronous, string api, bool block)
@@ -91,5 +70,5 @@ namespace OceanBaseConnector.UnitTests
             finally { release.TrySetResult(); connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

@@ -9,29 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private const string MySqlLiteralStateSql = "SELECT @@character_set_client, @@character_set_connection, @@collation_connection, @@sql_mode";
-
-        private static async Task MySqlLiteralState(PacketChannel channel, string client = "utf8mb4", string connection = "utf8mb4",
-            string collation = "utf8mb4_general_ci", string modes = "", bool deprecated = false)
-        {
-            channel.BeginCommand();
-            await Query(channel, MySqlLiteralStateSql, deprecated);
-            await channel.WritePacketAsync(new byte[] { 4 });
-            for (var i = 0; i < 4; i++) await channel.WritePacketAsync(Column("s" + i, 253));
-            if (!deprecated) await channel.WritePacketAsync(Eof(2));
-            using var bytes = new MemoryStream();
-            foreach (var value in new[] { client, connection, collation, modes })
-            {
-                var encoded = Encoding.UTF8.GetBytes(value);
-                Assert.True(encoded.Length < 251);
-                bytes.WriteByte((byte)encoded.Length); bytes.Write(encoded);
-            }
-            await channel.WritePacketAsync(bytes.ToArray());
-            await channel.WritePacketAsync(MySqlProcedureEnd(deprecated));
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_MySqlClientStringPrepareTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)]
         [InlineData(false, true)]
@@ -261,5 +239,5 @@ namespace OceanBaseConnector.UnitTests
             finally { release.TrySetResult(); connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

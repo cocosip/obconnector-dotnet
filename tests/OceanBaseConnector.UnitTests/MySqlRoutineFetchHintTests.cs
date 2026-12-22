@@ -5,15 +5,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> MySqlProcedureFetchHintCases()
-        {
-            foreach (var row in MySqlProcedureCases())
-                foreach (var fetchSize in new[] { 1, int.MaxValue })
-                    yield return row.Concat(new object[] { fetchSize }).ToArray();
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_MySqlRoutineFetchHintTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(MySqlProcedureFetchHintCases))]
         public Task MySqlProcedureFetchHintPreservesStreamingAndAtomicOutputs(bool asynchronous, bool deprecated, bool sequential, bool close, int fetchSize)
@@ -36,5 +28,5 @@ namespace OceanBaseConnector.UnitTests
         [InlineData(true, 4)]
         public Task MySqlProcedureFetchHintPreservesOutputsAndFailureClassification(bool asynchronous, int stage)
             => MySqlProcedureFailureCore(asynchronous, stage, fetchSize: 1);
-    }
+}
 }

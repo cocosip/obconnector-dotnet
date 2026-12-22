@@ -5,9 +5,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleStatementBoundaryTests: TextCommandTests {         [Theory]
         [InlineData("BEGIN NULL; END;")]
         [InlineData("-- block\nDECLARE n NUMBER := 1; BEGIN IF n = 1 THEN NULL; END IF; END;")]
         [InlineData("DECLARE PROCEDURE p IS BEGIN NULL; END; BEGIN p; END;")]
@@ -98,5 +96,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

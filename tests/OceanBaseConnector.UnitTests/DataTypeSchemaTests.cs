@@ -11,9 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_DataTypeSchemaTests: TextCommandTests {         [Theory]
         [InlineData(false, false, false)]
         [InlineData(false, false, true)]
         [InlineData(false, true, false)]
@@ -116,9 +114,6 @@ namespace OceanBaseConnector.UnitTests
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
 
-        private static DataRow DataTypeRow(DataTable table, string name, Type type) => Assert.Single(table.Rows.Cast<DataRow>(),
-            row => (string)row["TypeName"] == name && (string)row["DataType"] == type.FullName);
-
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
@@ -177,32 +172,6 @@ namespace OceanBaseConnector.UnitTests
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
 
-        public static IEnumerable<object[]> DataTypeCodecSamples()
-        {
-            yield return new object[] { true, "TINYINT", (byte)1, 4U, (byte)0, (byte)0, (ushort)0, (ushort)45, typeof(sbyte) };
-            yield return new object[] { true, "TINYINT UNSIGNED", (byte)1, 3U, (byte)0, (byte)0, (ushort)32, (ushort)45, typeof(byte) };
-            yield return new object[] { true, "INT", (byte)3, 11U, (byte)0, (byte)0, (ushort)0, (ushort)45, typeof(int) };
-            yield return new object[] { true, "BIGINT UNSIGNED", (byte)8, 20U, (byte)0, (byte)0, (ushort)32, (ushort)45, typeof(ulong) };
-            yield return new object[] { true, "BIT", (byte)16, 64U, (byte)0, (byte)0, (ushort)0, (ushort)63, typeof(ulong) };
-            yield return new object[] { true, "YEAR", (byte)13, 4U, (byte)0, (byte)0, (ushort)0, (ushort)45, typeof(ushort) };
-            yield return new object[] { true, "JSON", (byte)245, 1024U, (byte)0, (byte)0, (ushort)0, (ushort)63, typeof(string) };
-            yield return new object[] { true, "GEOMETRY", (byte)255, 120U, (byte)0, (byte)0, (ushort)0, (ushort)45, typeof(byte[]) };
-            yield return new object[] { true, "ENUM", (byte)247, 120U, (byte)0, (byte)0, (ushort)0, (ushort)45, typeof(string) };
-            yield return new object[] { true, "SET", (byte)248, 120U, (byte)0, (byte)0, (ushort)0, (ushort)45, typeof(string) };
-            yield return new object[] { true, "DECIMAL", (byte)246, 30U, (byte)28, (byte)4, (ushort)0, (ushort)45, typeof(decimal) };
-            yield return new object[] { true, "DECIMAL", (byte)246, 67U, (byte)65, (byte)30, (ushort)0, (ushort)45, typeof(OceanBaseDecimal) };
-            yield return new object[] { true, "DATE", (byte)10, 10U, (byte)0, (byte)0, (ushort)0, (ushort)45, typeof(DateTime) };
-            yield return new object[] { true, "BLOB", (byte)252, 1024U, (byte)0, (byte)0, (ushort)0, (ushort)63, typeof(byte[]) };
-            yield return new object[] { false, "NUMBER", (byte)246, 40U, (byte)28, (byte)4, (ushort)0, (ushort)45, typeof(decimal) };
-            yield return new object[] { false, "NUMBER", (byte)246, 40U, (byte)38, unchecked((byte)-2), (ushort)0, (ushort)45, typeof(OceanBaseDecimal) };
-            yield return new object[] { false, "TIMESTAMP", (byte)202, 32U, (byte)0, (byte)7, (ushort)0, (ushort)45, typeof(DateTime) };
-            yield return new object[] { false, "TIMESTAMP", (byte)202, 32U, (byte)0, (byte)9, (ushort)0, (ushort)45, typeof(OceanBaseTimestamp) };
-            yield return new object[] { false, "DATE", (byte)12, 19U, (byte)0, (byte)0, (ushort)0, (ushort)45, typeof(DateTime) };
-            yield return new object[] { false, "NVARCHAR2", (byte)207, 100U, (byte)0, (byte)0, (ushort)0, (ushort)45, typeof(string) };
-            yield return new object[] { false, "RAW", (byte)203, 100U, (byte)0, (byte)0, (ushort)0, (ushort)63, typeof(byte[]) };
-            yield return new object[] { false, "ROWID", (byte)209, 120U, (byte)0, (byte)0, (ushort)0, (ushort)45, typeof(string) };
-        }
-
         [Theory]
         [MemberData(nameof(DataTypeCodecSamples))]
         public async Task DataTypesAgreeWithActualResultColumnMappings(bool mysql, string name, byte code, uint length, byte precision, byte scale, ushort flags, ushort charset, Type expected)
@@ -222,5 +191,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

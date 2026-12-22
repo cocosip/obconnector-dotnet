@@ -8,9 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_DeriveParametersBoundaryTests: TextCommandTests {         [Theory]
         [InlineData("FLOAT", "float(10,2)")]
         [InlineData("DOUBLE", "double(12,3)")]
         [InlineData("FLOAT", "float(24)")]
@@ -197,7 +195,7 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 
     public sealed class DerivedParameterPublicationTests
     {

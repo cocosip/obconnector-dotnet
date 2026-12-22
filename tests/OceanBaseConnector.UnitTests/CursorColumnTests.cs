@@ -6,25 +6,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static async Task PrepareCursorColumns(PacketChannel channel, bool deprecated, params byte[] types)
-        {
-            await StatementCommand(channel, 22, deprecated);
-            await channel.WritePacketAsync(new byte[] { 0, 42, 0, 0, 0, (byte)types.Length, 0, 0, 0, 0, 0, 0 });
-            for (var i = 0; i < types.Length; i++) await channel.WritePacketAsync(Column("c" + i, types[i]));
-            if (!deprecated) await channel.WritePacketAsync(Eof());
-        }
-
-        private static async Task CursorColumnResult(PacketChannel channel, bool deprecated, byte[][] rows, params byte[] types)
-        {
-            await channel.WritePacketAsync(new byte[] { (byte)types.Length });
-            for (var i = 0; i < types.Length; i++) await channel.WritePacketAsync(Column("c" + i, types[i]));
-            if (!deprecated) await channel.WritePacketAsync(Eof());
-            foreach (var row in rows) await channel.WritePacketAsync(row);
-            await channel.WritePacketAsync(CursorTerminator(2, deprecated));
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_CursorColumnTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)]
         [InlineData(true, false)]
@@ -84,51 +66,6 @@ namespace OceanBaseConnector.UnitTests
         [InlineData(true, true, false, true)]
         public Task CursorColumnWaitsForParentAndSurvivesCommandDisposal(bool asynchronous, bool sequential, bool deprecated, bool keyInfo)
             => ReadCursorColumnAndRelease(asynchronous, sequential, deprecated, keyInfo);
-
-        private static async Task ReadCursorColumnAndRelease(bool asynchronous, bool sequential, bool deprecated, bool keyInfo, int commandFetchSize = 0, bool automaticPreparation = false)
-        {
-            var server = Server(async channel =>
-            {
-                await PrepareCursorColumns(channel, deprecated, 163);
-                var execution = await StatementCommand(channel, 23, deprecated); Assert.Equal(0, execution[5]);
-                await CursorColumnResult(channel, deprecated, new[] { new byte[] { 0, 0, 91, 0, 0, 0 } }, 163);
-                Assert.Equal(new byte[] { 28, 91, 0, 0, 0, 2, 0, 0, 0 }, await StatementCommand(channel, 28, deprecated));
-                await CursorMetadata(channel, 2, deprecated, omitTerminator: deprecated);
-                await channel.WritePacketAsync(CursorRow(7));
-                await channel.WritePacketAsync(CursorTerminator(130, deprecated));
-                Assert.Equal(new byte[] { 25, 91, 0, 0, 0 }, await StatementCommand(channel, 25, deprecated));
-                Assert.Equal(new byte[] { 25, 42, 0, 0, 0 }, await StatementCommand(channel, 25, deprecated));
-                channel.BeginCommand(); await Query(channel, "after", deprecated); await channel.WritePacketAsync(Ok(1));
-            }, deprecated, serverVersion: "4.3.5.0");
-            using var connection = new OceanBaseConnection(Configuration(server.Port));
-            try
-            {
-                await connection.OpenAsync();
-                using var command = connection.CreateCommand(); command.CommandText = "SELECT CURSOR(SELECT 7 FROM DUAL) FROM DUAL";
-                ((OceanBaseCommand)command).FetchSize = commandFetchSize;
-                if (!automaticPreparation) { if (asynchronous) await command.PrepareAsync(); else command.Prepare(); }
-                var behavior = (sequential ? CommandBehavior.SequentialAccess : CommandBehavior.Default) | (keyInfo ? CommandBehavior.KeyInfo : CommandBehavior.Default);
-                using var parent = asynchronous ? await command.ExecuteReaderAsync(behavior) : command.ExecuteReader(behavior);
-                Assert.Equal(typeof(OceanBaseRefCursor), parent.GetFieldType(0));
-                Assert.Equal("REF CURSOR", parent.GetDataTypeName(0));
-                Assert.True(asynchronous ? await parent.ReadAsync() : parent.Read());
-                using var cursor = asynchronous ? await parent.GetFieldValueAsync<OceanBaseRefCursor>(0) : parent.GetFieldValue<OceanBaseRefCursor>(0);
-                Assert.Same(cursor, parent.GetValue(0)); Assert.Same(cursor, parent.GetProviderSpecificValue(0));
-                Assert.Throws<InvalidOperationException>(() => cursor.GetDataReader());
-                Assert.False(asynchronous ? await parent.ReadAsync() : parent.Read());
-                command.Dispose();
-                parent.Close();
-                using var child = asynchronous ? await cursor.GetDataReaderAsync(2) : cursor.GetDataReader(2);
-                Assert.True(asynchronous ? await child.ReadAsync() : child.Read()); Assert.Equal(7L, child.GetInt64(0));
-                Assert.False(asynchronous ? await child.ReadAsync() : child.Read());
-                Assert.Throws<InvalidOperationException>(() => cursor.GetDataReader());
-                cursor.Dispose();
-                using var after = connection.CreateCommand(); after.CommandText = "after";
-                Assert.Equal(1, asynchronous ? await after.ExecuteNonQueryAsync() : after.ExecuteNonQuery());
-            }
-            finally { connection.Close(); server.Stop(); }
-            await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
 
         [Theory]
         [InlineData(false, false)]
@@ -561,5 +498,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

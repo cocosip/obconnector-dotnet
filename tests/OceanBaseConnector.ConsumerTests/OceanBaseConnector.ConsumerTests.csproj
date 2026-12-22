@@ -3,6 +3,9 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
+    <!-- Multi-asset protocol acceptance takes minutes. Keep it out of the default
+         smoke run; opt in with -p:RunSlowTests=true or an explicit test filter. -->
+    <IsTestProject Condition="'$(RunSlowTests)' != 'true' and '$(VSTestTestCaseFilter)' == ''">false</IsTestProject>
   </PropertyGroup>
 
   <ItemGroup>
@@ -24,6 +27,7 @@
     <Compile Include="../OceanBaseConnector.UnitTests/TestInfrastructure/CatalogSamples.cs" Link="TestInfrastructure/CatalogSamples.cs" />
     <Compile Include="../OceanBaseConnector.UnitTests/TestInfrastructure/ServerIdentity.cs" Link="TestInfrastructure/ServerIdentity.cs" />
     <Compile Include="../OceanBaseConnector.UnitTests/TestInfrastructure/SourceReadFixture.cs" Link="TestInfrastructure/SourceReadFixture.cs" />
+    <Compile Include="../OceanBaseConnector.UnitTests/TestInfrastructure/TestScope.cs" Link="TestInfrastructure/TestScope.cs" />
     <Compile Include="../OceanBaseConnector.UnitTests/TestInfrastructure/Loopback.cs" Link="TestInfrastructure/Loopback.cs" />
     <Compile Include="../OceanBaseConnector.UnitTests/ProtocolFixture.cs" Link="TestInfrastructure/ProtocolFixture.cs" />
     <Compile Include="../OceanBaseConnector.UnitTests/TestInfrastructure/MutualTlsServer.cs" Link="TestInfrastructure/MutualTlsServer.cs" />

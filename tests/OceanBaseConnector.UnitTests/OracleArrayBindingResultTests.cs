@@ -6,18 +6,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static ResultColumn[] ArrayResultColumns() => new[]
-        {
-            ResultColumn.Parse(Column("sql_no", 8), OceanBaseCompatibilityMode.Oracle),
-            ResultColumn.Parse(Column("error_code", 8), OceanBaseCompatibilityMode.Oracle),
-            ResultColumn.Parse(Column("error_message", 253), OceanBaseCompatibilityMode.Oracle),
-        };
-
-        private static byte[]?[] ArrayResultRow(long positionOrCount, long code = 0, string? message = null)
-            => new byte[]?[] { BitConverter.GetBytes(positionOrCount), BitConverter.GetBytes(code), message == null ? null : ResultColumn.Utf8.GetBytes(message) };
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleArrayBindingResultTests: TextCommandTests { 
         [Fact]
         public void ArrayBindingResultPreservesDmlCountsAndFailuresWithoutExposingServerMessages()
         {
@@ -145,5 +134,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

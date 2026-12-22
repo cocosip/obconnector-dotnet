@@ -9,6 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
+    [Trait("Category", "Slow")]
     public sealed class DiscoveryBlacklistTests
     {
         public static IEnumerable<object[]> BudgetPaths()
@@ -92,8 +93,7 @@ namespace OceanBaseConnector.UnitTests
 
         private static Socket Refused()
         {
-            var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            socket.Bind(new IPEndPoint(IPAddress.Loopback, 0)); return socket;
+            return FastRefused.Bind();
         }
         private static Task Open(OceanBaseConnection connection, bool asynchronous)
         {

@@ -10,9 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_MySqlInOutStreamTests: TextCommandTests {         [Theory]
         [InlineData(false, false, 0)]
         [InlineData(true, true, 0)]
         [InlineData(false, true, 20000)]
@@ -182,5 +180,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

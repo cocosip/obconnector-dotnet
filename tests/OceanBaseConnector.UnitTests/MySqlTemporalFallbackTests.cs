@@ -61,9 +61,7 @@ namespace OceanBaseConnector.UnitTests
         }
     }
 
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_MySqlTemporalFallbackTests: TextCommandTests {         [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task MySqlTemporalFallbackSnapshotsAndRepeatsPrepareWithoutStringDiscovery(bool asynchronous)
@@ -136,5 +134,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

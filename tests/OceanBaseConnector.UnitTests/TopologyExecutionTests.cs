@@ -13,9 +13,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_TopologyExecutionTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)]
         [InlineData(true, false)]
@@ -150,17 +148,17 @@ namespace OceanBaseConnector.UnitTests
             });
             var resolver = new AddressResolver
             {
-                Sync = token => { token.WaitHandle.WaitOne(TimeSpan.FromSeconds(2)); token.ThrowIfCancellationRequested(); return "127.0.0.1"; },
-                Async = async token => { await Task.Delay(TimeSpan.FromSeconds(2), token); return "127.0.0.1"; },
+                Sync = token => { token.WaitHandle.WaitOne(TimeSpan.FromMilliseconds(600)); token.ThrowIfCancellationRequested(); return "127.0.0.1"; },
+                Async = async token => { await Task.Delay(TimeSpan.FromMilliseconds(600), token); return "127.0.0.1"; },
             };
-            var builder = new OceanBaseConnectionStringBuilder(Configuration(server.Port)) { ConnectionTimeout = 3 };
+            var builder = new OceanBaseConnectionStringBuilder(Configuration(server.Port)) { ConnectionTimeout = 2 };
             using var connection = new OceanBaseConnection(builder.ConnectionString) { AddressResolver = resolver };
             try
             {
                 var timer = Stopwatch.StartNew();
                 await Assert.ThrowsAsync<TimeoutException>(() => asynchronous ? connection.OpenAsync() : Task.Run(connection.Open));
                 Assert.True(accepted.Task.IsCompletedSuccessfully, "The discovered endpoint was not reached.");
-                Assert.True(timer.Elapsed < TimeSpan.FromSeconds(4.5), timer.Elapsed.ToString());
+                Assert.True(timer.Elapsed < TimeSpan.FromSeconds(3.5), timer.Elapsed.ToString());
                 Assert.Equal(ConnectionState.Closed, connection.State);
             }
             finally { connection.Close(); server.Stop(); }
@@ -376,5 +374,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

@@ -6,9 +6,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_StatementCacheFailureTests: TextCommandTests {         [Theory]
         [InlineData("/* trace */ SELECT 'ALTER TABLE t'", true)]
         [InlineData("WITH c AS (SELECT 1) SELECT * FROM c", true)]
         [InlineData("INSERT INTO t VALUES ('SET x=1')", true)]
@@ -100,5 +98,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

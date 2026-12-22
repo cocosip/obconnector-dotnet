@@ -11,10 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private const string ClientCharsetStateSql = "SELECT @@character_set_client, @@character_set_connection, @@character_set_results, @@collation_connection";
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ClientCharacterSetStateTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false, false)]
         [InlineData(true, false, true)]
@@ -158,5 +155,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

@@ -10,9 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Fact]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchFaultTests: TextCommandTests {         [Fact]
         public async Task BatchMultiSendRejectsOutputParametersBeforeWriting()
         {
             var server = Server(async channel => Assert.Equal(0, await channelStreamRead(channel)));
@@ -440,5 +438,5 @@ namespace OceanBaseConnector.UnitTests
             finally { log.OnLog = null; connection.Close(); first.Stop(); second.Stop(); }
             await first.Completion.WaitAsync(TimeSpan.FromSeconds(10)); await second.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

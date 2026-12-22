@@ -8,17 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> OracleFloatingPointReaderCases()
-        {
-            foreach (byte type in new byte[] { 4, 5 })
-                foreach (var asynchronous in new[] { false, true })
-                    foreach (var binary in new[] { false, true })
-                        foreach (var sequential in new[] { false, true })
-                            yield return new object[] { type, asynchronous, binary, sequential };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleFloatingPointTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(OracleFloatingPointReaderCases))]
         public Task OracleFloatingPointReadersPreserveSpecialFiniteNullAndReuse(byte type, bool asynchronous, bool binary, bool sequential)
@@ -64,5 +54,5 @@ namespace OceanBaseConnector.UnitTests
             var column = ValueColumn(4, mode);
             Assert.Equal(BitConverter.Int32BitsToSingle(0x3f800001), column.Decode(Encoding.ASCII.GetBytes("1.0000000596046448")));
         }
-    }
+}
 }

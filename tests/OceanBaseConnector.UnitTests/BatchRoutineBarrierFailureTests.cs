@@ -7,16 +7,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static OceanBaseParameter AddRoutineBarrier(System.Data.Common.DbBatch batch)
-        {
-            var routine = BatchItem(batch, "pkg.proc"); routine.CommandType = CommandType.StoredProcedure;
-            routine.Parameters.Add(new OceanBaseParameter { ParameterName = "input", Value = 7L });
-            var output = new OceanBaseParameter { ParameterName = "output", Direction = ParameterDirection.Output, Value = -1L };
-            routine.Parameters.Add(output); return output;
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchRoutineBarrierFailureTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)] [InlineData(true, false)]
         [InlineData(false, true)] [InlineData(true, true)]
@@ -98,14 +89,6 @@ namespace OceanBaseConnector.UnitTests
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
 
-        private static async Task RoutineBarrierSelect(PacketChannel channel, byte first)
-        {
-            channel.BeginResponse(); await channel.WritePacketAsync(new byte[] { 1 });
-            await channel.WritePacketAsync(Column("value", 8)); await channel.WritePacketAsync(Eof());
-            await channel.WritePacketAsync(new byte[] { 1, first }); await channel.WritePacketAsync(new byte[] { 1, (byte)(first + 1) });
-            await channel.WritePacketAsync(Eof());
-        }
-
         [Theory]
         [InlineData(false)] [InlineData(true)]
         public async Task BatchRoutineBarrierCancellationBetweenSegmentsDoesNotSendTheRoutine(bool callerToken)
@@ -182,5 +165,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

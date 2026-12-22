@@ -11,9 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_SequentialAccessTests: TextCommandTests {         [Theory]
         [InlineData(false, false, false)]
         [InlineData(true, false, false)]
         [InlineData(false, true, false)]
@@ -363,16 +361,6 @@ namespace OceanBaseConnector.UnitTests
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
 
-        private static byte[] SequentialResponse(byte[] row, bool text, byte[]? terminal = null)
-        {
-            using var bytes = new MemoryStream();
-            var packets = new[] { new byte[] { 1 }, Column("value", text ? (byte)253 : (byte)252, text ? (ushort)45 : (ushort)63), Eof(), row, terminal ?? Eof() };
-            for (var i = 0; i < packets.Length; i++) bytes.Write(ResponseFrame(packets[i], (byte)(i + 1)));
-            return bytes.ToArray();
-        }
-
-        private static byte[] FrameHeader(int length, int sequence) => new byte[] { (byte)length, (byte)(length >> 8), (byte)(length >> 16), (byte)sequence };
-
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
@@ -399,5 +387,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

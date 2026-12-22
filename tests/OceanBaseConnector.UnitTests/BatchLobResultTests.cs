@@ -10,23 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static async Task BatchLobPrepared(PacketChannel channel, byte id, byte type)
-        {
-            await StatementCommand(channel, 22);
-            await channel.WritePacketAsync(new byte[] { 0, id, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0 });
-            await channel.WritePacketAsync(Column("lob", type)); await channel.WritePacketAsync(Eof());
-        }
-
-        private static async Task BatchLobReply(PacketChannel channel, byte type, byte[]? locator)
-        {
-            channel.BeginResponse(); await channel.WritePacketAsync(new byte[] { 1 });
-            await channel.WritePacketAsync(Column("lob", type)); await channel.WritePacketAsync(Eof());
-            await channel.WritePacketAsync(locator == null ? new byte[] { 0, 4 } : new byte[] { 0, 0 }.Concat(WithLength(locator)).ToArray());
-            await channel.WritePacketAsync(Eof());
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchLobResultTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false, 0)] [InlineData(true, false, 0)]
         [InlineData(false, true, 0)] [InlineData(true, true, 0)]
@@ -190,5 +174,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

@@ -8,9 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_TemporaryLobFaultTests: TextCommandTests {         [Theory]
         [InlineData(false, "error")] [InlineData(true, "error")]
         [InlineData(false, "null")] [InlineData(true, "null")]
         [InlineData(false, "wrong-type")] [InlineData(true, "wrong-type")]
@@ -113,5 +111,5 @@ namespace OceanBaseConnector.UnitTests
             finally { lob?.Dispose(); connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

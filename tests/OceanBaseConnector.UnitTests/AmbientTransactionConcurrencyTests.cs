@@ -12,9 +12,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_AmbientTransactionConcurrencyTests: TextCommandTests {         [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task AmbientInitializationCannotAttachToAReopenedSession(bool oracle)
@@ -82,21 +80,5 @@ namespace OceanBaseConnector.UnitTests
             await Task.WhenAll(first.Completion, second.Completion).WaitAsync(TimeSpan.FromSeconds(10));
             Assert.Equal(new[] { "new session" }, received);
         }
-
-        private sealed class BlockingPromotableResource : IPromotableSinglePhaseNotification, IDisposable
-        {
-            internal readonly ManualResetEventSlim Entered = new ManualResetEventSlim();
-            internal readonly ManualResetEventSlim Continue = new ManualResetEventSlim();
-            public void Initialize()
-            {
-                Entered.Set();
-                if (!Continue.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException();
-                throw new InvalidOperationException("Controlled competing initialization failure.");
-            }
-            public byte[] Promote() => throw new NotSupportedException();
-            public void Rollback(SinglePhaseEnlistment enlistment) => enlistment.Aborted();
-            public void SinglePhaseCommit(SinglePhaseEnlistment enlistment) => enlistment.Committed();
-            public void Dispose() { Entered.Dispose(); Continue.Dispose(); }
-        }
-    }
+}
 }

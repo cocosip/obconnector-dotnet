@@ -10,9 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_PieceDataTests: TextCommandTests {         [Theory]
         [InlineData(false, 0)]
         [InlineData(true, 0)]
         [InlineData(false, 3)]
@@ -322,15 +320,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-
-        private static void AssertPiece(byte[] packet, byte statement, ushort index, byte piece, int offset, int count)
-        {
-            Assert.Equal(17 + count * 2, packet.Length);
-            var length = count * 2;
-            Assert.Equal(new byte[] { 162, statement, 0, 0, 0, (byte)index, (byte)(index >> 8), piece, 0,
-                (byte)length, (byte)(length >> 8), 0, 0, 0, 0, 0, 0 }, packet.Take(17));
-            var data = Enumerable.Range(offset, count).Select(i => (byte)(i % 251)).ToArray();
-            Assert.Equal(Convert.ToHexString(data), Encoding.ASCII.GetString(packet, 17, count * 2));
-        }
-    }
+}
 }

@@ -11,36 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static readonly OceanBaseXid XaId = new OceanBaseXid(-2, new byte[] { 0, 39, 255 }, Array.Empty<byte>());
-        private const string XaIdentity = "0x0027ff,X'',0xfffffffe";
-
-        // A05 remains closed: these fixtures supply only the post-authentication MySQL fact.
-        private static void SetXaMySql(OceanBaseConnection connection)
-        {
-            var session = connection.GetOpenSession(); var info = session.Info!;
-            typeof(PhysicalSession).GetField("_info", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(session,
-                new ConnectResult(info.ServerVersion, info.ConnectionId, OceanBaseCompatibilityMode.MySql, info.Capabilities,
-                    info.ServerStatus, info.ObCapabilityFlag, info.SessionVariables));
-        }
-
-        private static async Task XaReply(PacketChannel channel, string sql, byte[]? response = null)
-        {
-            await Query(channel, sql);
-            await channel.WritePacketAsync(response ?? Ok(status: 2));
-            channel.BeginCommand();
-        }
-
-        private static Task XaStart(OceanBaseXaResource resource, bool async, OceanBaseXaStartMode mode = OceanBaseXaStartMode.New)
-        { if (async) return resource.StartAsync(XaId, mode); resource.Start(XaId, mode); return Task.CompletedTask; }
-        private static Task XaEnd(OceanBaseXaResource resource, bool async, OceanBaseXaEndMode mode = OceanBaseXaEndMode.Success)
-        { if (async) return resource.EndAsync(XaId, mode); resource.End(XaId, mode); return Task.CompletedTask; }
-        private static Task XaCommit(OceanBaseXaResource resource, bool async, bool onePhase = false)
-        { if (async) return resource.CommitAsync(XaId, onePhase); resource.Commit(XaId, onePhase); return Task.CompletedTask; }
-        private static Task XaRollback(OceanBaseXaResource resource, bool async)
-        { if (async) return resource.RollbackAsync(XaId); resource.Rollback(XaId); return Task.CompletedTask; }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_XaTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)]
         [InlineData(true, false)]
@@ -125,27 +96,6 @@ namespace OceanBaseConnector.UnitTests
             }
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
-        private static async Task XaRecoveryReply(PacketChannel channel, bool terminate, params byte[][] rows)
-        {
-            await Query(channel, "XA RECOVER");
-            await channel.WritePacketAsync(new byte[] { 4 });
-            await channel.WritePacketAsync(Column("formatID", 8));
-            await channel.WritePacketAsync(Column("gtrid_length", 3));
-            await channel.WritePacketAsync(Column("bqual_length", 3));
-            await channel.WritePacketAsync(Column("data", 252, charset: 63, flags: 128));
-            await channel.WritePacketAsync(Eof(2));
-            foreach (var row in rows) await channel.WritePacketAsync(row);
-            if (terminate) { await channel.WritePacketAsync(Eof(2)); channel.BeginCommand(); }
-        }
-
-        private static byte[] XaRecoveryRow(string format, string globalLength, string branchLength, byte[] data)
-        {
-            var result = new System.Collections.Generic.List<byte>();
-            foreach (var field in new[] { Encoding.ASCII.GetBytes(format), Encoding.ASCII.GetBytes(globalLength), Encoding.ASCII.GetBytes(branchLength), data })
-            { result.Add((byte)field.Length); result.AddRange(field); }
-            return result.ToArray();
         }
 
         [Theory]
@@ -571,5 +521,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

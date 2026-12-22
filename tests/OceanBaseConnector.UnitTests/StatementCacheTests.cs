@@ -8,9 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_StatementCacheTests: TextCommandTests {         [Theory]
         [InlineData(false, 0)]
         [InlineData(false, 1)]
         [InlineData(true, 0)]
@@ -63,16 +61,6 @@ namespace OceanBaseConnector.UnitTests
             builder.StatementCacheSize = 1024;
             Assert.Equal(1024, builder.Build().StatementCacheSize);
         }
-
-        private static LoopbackServer CacheServer(bool oracle, Func<PacketChannel, Task> script) => LoopbackServer.Start(async client =>
-        {
-            var channel = new PacketChannel(client.GetStream());
-            await channel.WritePacketAsync(ProtocolFixture.Load("initial-handshake-oceanbase").Payload);
-            await channel.ReadPacketAsync();
-            await channel.WritePacketAsync(TimeZoneOk("+00:00", status: (byte)(oracle ? 6 : 2)));
-            await ServerIdentity.ReplyAsync(channel, oracle: oracle);
-            await script(channel);
-        });
 
         [Theory]
         [InlineData(false, false)]
@@ -175,5 +163,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

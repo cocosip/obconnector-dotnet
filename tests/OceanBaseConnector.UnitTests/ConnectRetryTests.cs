@@ -16,7 +16,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    [Collection("Driver diagnostics")]
+    [Trait("Category", "Slow")]
     public sealed partial class ConnectRetryTests
     {
         [Theory]
@@ -51,7 +51,7 @@ namespace OceanBaseConnector.UnitTests
             using var source = path == 2 ? new OceanBaseDataSourceBuilder(configuration).UseAddressResolver(callbacks).UseCredentialProvider(callbacks).Build() : null;
             using var connection = source == null ? new OceanBaseConnection(configuration) { AddressResolver = callbacks, CredentialProvider = callbacks } : (OceanBaseConnection)source.CreateConnection();
             var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            using var capture = new TcpAttempts(() => { endpoint.Listen(1); started.TrySetResult(); });
+            using var capture = new TcpAttempts(() => { FastRefused.Recover(endpoint); started.TrySetResult(); });
             var serving = Task.Run(async () =>
             {
                 await started.Task.WaitAsync(stop.Token);
@@ -78,7 +78,7 @@ namespace OceanBaseConnector.UnitTests
             {
                 await Open(connection, asynchronous, stop.Token);
                 Assert.Equal(ConnectionState.Open, connection.State); Assert.Equal(new[] { "error", "success" }, capture.Outcomes);
-                Assert.True(capture.SecondsBetweenAttempts >= 0.95, "The additional round must wait for its interval.");
+                Assert.True(capture.SecondsBetweenAttempts >= 0.95 * TestHooks.TimeoutScale, "The additional round must wait for its interval.");
                 Assert.Equal(1, callbacks.Credentials); Assert.Equal(1, callbacks.Resolutions);
                 using var command = connection.CreateCommand(); command.CommandText = "after retry";
                 Assert.Equal(1, asynchronous ? await command.ExecuteNonQueryAsync(stop.Token) : command.ExecuteNonQuery());
@@ -191,7 +191,7 @@ namespace OceanBaseConnector.UnitTests
             using var caller = new CancellationTokenSource();
             using var connection = new OceanBaseConnection(Configuration(port) + $";Connection Timeout={(ending == "timeout" ? 4 : 10)};Connect Retry Interval=60;Pooling=true;Max Pool Size=1");
             var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            using var capture = new TcpAttempts(() => { endpoint.Listen(1); ready.TrySetResult(); });
+            using var capture = new TcpAttempts(() => { FastRefused.Recover(endpoint); ready.TrySetResult(); });
             var opening = Open(connection, asynchronous, caller.Token);
             await ready.Task.WaitAsync(stop.Token);
             await Task.Delay(150, stop.Token); Assert.False(opening.IsCompleted);
@@ -254,7 +254,7 @@ namespace OceanBaseConnector.UnitTests
             using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(20));
             using var connection = new OceanBaseConnection(Configuration(firstPort) + $";Server=127.0.0.1:{firstPort},127.0.0.1:{secondPort};Connection Timeout=15;Load Balance={(roundRobin ? "RoundRobin" : "Sequential")}");
             var listening = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            using var capture = new TcpAttempts(onAttempt: attempt => { if (attempt == 2) { second.Listen(1); listening.TrySetResult(); } });
+            using var capture = new TcpAttempts(onAttempt: attempt => { if (attempt == 2) { FastRefused.Recover(second); listening.TrySetResult(); } });
             var serving = Task.Run(async () =>
             {
                 await listening.Task.WaitAsync(stop.Token);
@@ -287,8 +287,7 @@ namespace OceanBaseConnector.UnitTests
 
         private static Socket RefusedEndpoint()
         {
-            var endpoint = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            endpoint.Bind(new IPEndPoint(IPAddress.Loopback, 0)); return endpoint;
+            return FastRefused.Bind();
         }
         private static async Task<PacketChannel> Authenticate(TcpClient client, bool oracle, CancellationToken token)
         {

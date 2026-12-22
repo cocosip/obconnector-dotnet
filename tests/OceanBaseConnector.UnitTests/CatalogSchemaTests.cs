@@ -11,39 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> CatalogMatrix()
-        {
-            foreach (var name in CatalogSamples.Names)
-                foreach (var mysql in new[] { false, true })
-                    if (!mysql || name != "Types" && name != "Synonyms")
-                        foreach (var asynchronous in new[] { false, true }) yield return new object[] { name, mysql, asynchronous };
-        }
-
-        private static byte[][] CatalogPackets(string collection, bool mysql, bool binary = false, string? fault = null)
-        {
-            var (names, values) = CatalogSamples.Row(collection, mysql);
-            if (fault == "name") names[0] = "WRONG";
-            if (fault == "number") values[4] = "not a number";
-            if (fault == "overflow") values[6] = "2147483648";
-            if (fault == "fraction") values[6] = "1.00000000000000000000000000001";
-            if (fault == "prefix") values[8] = "4294967295";
-            using var row = new MemoryStream();
-            if (binary)
-            {
-                row.WriteByte(0); var nulls = new byte[(names.Length + 9) / 8];
-                for (var i = 0; i < values.Length; i++) if (values[i] == null) nulls[(i + 2) / 8] |= (byte)(1 << ((i + 2) % 8));
-                row.Write(nulls);
-            }
-            foreach (var value in values)
-            {
-                if (value == null) { if (!binary) row.WriteByte(251); continue; }
-                var bytes = Encoding.UTF8.GetBytes(value); row.WriteByte((byte)bytes.Length); row.Write(bytes);
-            }
-            return new[] { new[] { (byte)names.Length } }.Concat(names.Select(x => Column(x, 253))).Concat(new[] { Eof(), row.ToArray(), Eof() }).ToArray();
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_CatalogSchemaTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(CatalogMatrix))]
         public async Task CatalogDirectoriesPreserveIdentityShapeAndExactNumbers(string collection, bool mysql, bool asynchronous)
@@ -218,5 +186,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

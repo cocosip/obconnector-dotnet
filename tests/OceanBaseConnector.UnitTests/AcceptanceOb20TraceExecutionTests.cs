@@ -16,19 +16,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests;
 
-public sealed partial class TextCommandTests
-{
-    public static IEnumerable<object[]> Ob20TraceAcceptanceRows()
-    {
-        foreach (var oracle in new[] { false, true })
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var profile in new[] { "ob20", "trace-legacy", "trace-modern", "declined-ob20", "declined-trace" })
-                    yield return new object[] { oracle, asynchronous, profile, "success" };
-        foreach (var asynchronous in new[] { false, true })
-            foreach (var failure in new[] { "no-policy", "mismatch", "wrong-value", "truncated", "cancel" })
-                yield return new object[] { true, asynchronous, "trace-modern", failure };
-    }
-
+[Trait("Category", "Slow")] public sealed class TextCommandTests_AcceptanceOb20TraceExecutionTests: TextCommandTests { 
     [Theory]
     [MemberData(nameof(Ob20TraceAcceptanceRows))]
     public async Task Ob20TraceAcceptanceChecksActualWireAndClosesPrivateConnection(bool oracle, bool asynchronous, string profile, string failure)
@@ -150,19 +138,5 @@ public sealed partial class TextCommandTests
             }
         }
         finally { stop.Cancel(); listener.Stop(); await serving.WaitAsync(TimeSpan.FromSeconds(5)); }
-    }
-
-    private static byte[] Ob20AcceptanceFrame(byte sequence, byte[] payload)
-        => new[] { (byte)payload.Length, (byte)(payload.Length >> 8), (byte)(payload.Length >> 16), sequence }.Concat(payload).ToArray();
-    private static byte[] Ob20AcceptanceResult(params string[] values)
-    {
-        using var bytes = new MemoryStream(); byte sequence = 1;
-        bytes.Write(Ob20AcceptanceFrame(sequence++, new[] { (byte)values.Length }));
-        foreach (var value in values) bytes.Write(Ob20AcceptanceFrame(sequence++, Column("n", 253)));
-        bytes.Write(Ob20AcceptanceFrame(sequence++, Eof()));
-        using var row = new MemoryStream();
-        foreach (var value in values) { var text = Encoding.UTF8.GetBytes(value); row.WriteByte((byte)text.Length); row.Write(text); }
-        bytes.Write(Ob20AcceptanceFrame(sequence++, row.ToArray())); bytes.Write(Ob20AcceptanceFrame(sequence, Eof()));
-        return bytes.ToArray();
     }
 }

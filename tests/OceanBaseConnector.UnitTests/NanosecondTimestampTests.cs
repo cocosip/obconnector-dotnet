@@ -7,9 +7,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_NanosecondTimestampTests: TextCommandTests {         [Theory]
         [InlineData(8)]
         [InlineData(9)]
         public void NanosecondTimestampColumnsKeepDeclaredTypeEvenForNull(byte scale)
@@ -33,9 +31,6 @@ namespace OceanBaseConnector.UnitTests
             Assert.Equal(new DateTime(2024, 2, 29, 13, 14, 15).AddTicks(1234567), exact.ToDateTime());
             Assert.Equal(DateTimeKind.Unspecified, exact.ToDateTime().Kind);
         }
-
-        private static byte[] NanosPayload(uint nanosecond = 123456789, byte scale = 9)
-            => new byte[] { 20, 24, 2, 29, 13, 14, 15, (byte)nanosecond, (byte)(nanosecond >> 8), (byte)(nanosecond >> 16), (byte)(nanosecond >> 24), scale };
 
         [Theory]
         [InlineData(0, 0U)]
@@ -256,5 +251,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

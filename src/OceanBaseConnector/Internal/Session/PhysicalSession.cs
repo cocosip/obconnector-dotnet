@@ -139,7 +139,7 @@ namespace OceanBaseConnector.Internal.Session
                     budget.Token.ThrowIfCancellationRequested();
                     if (delay)
                     {
-                        budget.Token.WaitHandle.WaitOne(TimeSpan.FromSeconds(_options.ConnectRetryIntervalSeconds));
+                        budget.Token.WaitHandle.WaitOne(TestHooks.ScaleTimeout(TimeSpan.FromSeconds(_options.ConnectRetryIntervalSeconds)));
                         budget.Token.ThrowIfCancellationRequested();
                     }
                     var options = SelectEndpoint(endpoint);
@@ -181,7 +181,7 @@ namespace OceanBaseConnector.Internal.Session
                 while (attempts.TryNext(out var endpoint, out var delay))
                 {
                     budget.Token.ThrowIfCancellationRequested();
-                    if (delay) await Task.Delay(TimeSpan.FromSeconds(_options.ConnectRetryIntervalSeconds), budget.Token).ConfigureAwait(false);
+                    if (delay) await Task.Delay(TestHooks.ScaleTimeout(TimeSpan.FromSeconds(_options.ConnectRetryIntervalSeconds)), budget.Token).ConfigureAwait(false);
                     var options = SelectEndpoint(endpoint);
                     TcpTransport transport;
                     try
@@ -215,7 +215,7 @@ namespace OceanBaseConnector.Internal.Session
         }
 
         private TimeSpan ConnectionTimeout => _options.ConnectionTimeoutSeconds == 0
-            ? Timeout.InfiniteTimeSpan : TimeSpan.FromSeconds(_options.ConnectionTimeoutSeconds);
+            ? Timeout.InfiniteTimeSpan : TestHooks.ScaleTimeout(TimeSpan.FromSeconds(_options.ConnectionTimeoutSeconds));
 
         private static IReadOnlyList<OceanBaseEndpoint> ParseResolved(string addresses, int port)
         {

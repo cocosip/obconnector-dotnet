@@ -19,6 +19,7 @@ namespace OceanBaseConnector.UnitTests
     public sealed class DiagnosticsCollection { }
 
     [Collection("Driver diagnostics")]
+    [Trait("Category", "Slow")]
     public sealed partial class DiagnosticsTests
     {
         private readonly ITestOutputHelper _output;
@@ -489,6 +490,7 @@ namespace OceanBaseConnector.UnitTests
 
         private sealed class Capture : IDisposable
         {
+            private readonly string _scope = TestScope.Ensure();
             private readonly ActivityListener _activities;
             // .NET 8.0.31 only detaches enabled instruments during Dispose when this callback exists.
             private readonly MeterListener _metrics = new MeterListener { MeasurementsCompleted = (_, _) => { } };
@@ -497,12 +499,12 @@ namespace OceanBaseConnector.UnitTests
             internal List<(double Value, Dictionary<string, object?> Tags)> Durations { get; } = new();
             internal Capture()
             {
-                _activities = new ActivityListener { ShouldListenTo = source => source.Name == "OceanBaseConnector", Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded, SampleUsingParentId = (ref ActivityCreationOptions<string> _) => ActivitySamplingResult.AllDataAndRecorded, ActivityStopped = activity => Spans.Add(activity) };
+                _activities = new ActivityListener { ShouldListenTo = source => source.Name == "OceanBaseConnector", Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded, SampleUsingParentId = (ref ActivityCreationOptions<string> _) => ActivitySamplingResult.AllDataAndRecorded, ActivityStopped = activity => { if (TestScope.Is(_scope)) Spans.Add(activity); } };
                 ActivitySource.AddActivityListener(_activities);
                 _metrics.InstrumentPublished = (instrument, listener) =>
                 { if (instrument.Meter.Name == "OceanBaseConnector" && (instrument.Name == "oceanbase.client.operations" || instrument.Name == "oceanbase.client.operation.duration")) listener.EnableMeasurementEvents(instrument); };
-                _metrics.SetMeasurementEventCallback<long>((instrument, value, tags, _) => { Assert.Equal("oceanbase.client.operations", instrument.Name); Assert.Equal("{operation}", instrument.Unit); Counts.Add((value, Tags(tags))); });
-                _metrics.SetMeasurementEventCallback<double>((instrument, value, tags, _) => { Assert.Equal("oceanbase.client.operation.duration", instrument.Name); Assert.Equal("s", instrument.Unit); Durations.Add((value, Tags(tags))); });
+                _metrics.SetMeasurementEventCallback<long>((instrument, value, tags, _) => { if (!TestScope.Is(_scope)) return; Assert.Equal("oceanbase.client.operations", instrument.Name); Assert.Equal("{operation}", instrument.Unit); Counts.Add((value, Tags(tags))); });
+                _metrics.SetMeasurementEventCallback<double>((instrument, value, tags, _) => { if (!TestScope.Is(_scope)) return; Assert.Equal("oceanbase.client.operation.duration", instrument.Name); Assert.Equal("s", instrument.Unit); Durations.Add((value, Tags(tags))); });
                 _metrics.Start();
             }
             private static Dictionary<string, object?> Tags(ReadOnlySpan<KeyValuePair<string, object?>> tags)

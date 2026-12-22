@@ -62,7 +62,7 @@ namespace OceanBaseConnector.Internal.Session
             try
             {
                 // Validate the platform timer range before acquiring the physical session.
-                if (timeout != 0) _budget.CancelAfter(TimeSpan.FromSeconds(timeout));
+                if (timeout != 0) _budget.CancelAfter(TestHooks.ScaleTimeout(TimeSpan.FromSeconds(timeout)));
                 _lease = session.Acquire(owner);
                 _channel = _lease.Channel;
                 _statementCloses = session.TakeStatementCloses();

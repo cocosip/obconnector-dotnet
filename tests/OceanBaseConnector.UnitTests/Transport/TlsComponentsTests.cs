@@ -8,6 +8,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 using OceanBaseConnector.Internal.Protocol;
 using OceanBaseConnector.Internal.Transport;
+using OceanBaseConnector.UnitTests.TestInfrastructure;
 using Xunit;
 
 namespace OceanBaseConnector.UnitTests.Transport
@@ -104,11 +105,8 @@ namespace OceanBaseConnector.UnitTests.Transport
         [Fact]
         public async Task ConnectAsyncWrapsRefusedConnection()
         {
-            // Grab a port that is guaranteed not to listen.
-            var probe = new TcpListener(IPAddress.Loopback, 0);
-            probe.Start();
-            var port = ((IPEndPoint)probe.LocalEndpoint).Port;
-            probe.Stop();
+            using var refused = FastRefused.Bind();
+            var port = ((IPEndPoint)refused.LocalEndPoint!).Port;
 
             await Assert.ThrowsAsync<IOException>(
                 () => TcpTransport.ConnectAsync("127.0.0.1", port, TimeSpan.FromSeconds(5), CancellationToken.None));
@@ -205,10 +203,8 @@ namespace OceanBaseConnector.UnitTests.Transport
                 listener.Stop();
             }
 
-            var probe = new TcpListener(IPAddress.Loopback, 0);
-            probe.Start();
-            var freePort = ((IPEndPoint)probe.LocalEndpoint).Port;
-            probe.Stop();
+            using var refused = FastRefused.Bind();
+            var freePort = ((IPEndPoint)refused.LocalEndPoint!).Port;
 
             Assert.Throws<IOException>(() => TcpTransport.Connect("127.0.0.1", freePort, TimeSpan.FromSeconds(5)));
         }

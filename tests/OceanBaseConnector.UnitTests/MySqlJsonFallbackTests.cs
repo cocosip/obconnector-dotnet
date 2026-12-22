@@ -42,9 +42,7 @@ namespace OceanBaseConnector.UnitTests
         }
     }
 
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_MySqlJsonFallbackTests: TextCommandTests {         [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task MySqlJsonFallbackFreezesInputsAndDiscoversFreshModes(bool asynchronous)
@@ -116,5 +114,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

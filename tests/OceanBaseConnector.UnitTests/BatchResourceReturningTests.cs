@@ -10,33 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> ResourceReturningCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var kind in new[] { "blob", "clob", "object-blob", "object-clob", "object-raw", "collection-blob", "collection-raw" })
-                    foreach (var api in new[] { "nonquery", "scalar", "reader" })
-                        yield return new object[] { asynchronous, kind, api };
-        }
-
-        private static byte[] ReturningResourceField(byte[] content, bool complex, bool collection, bool lob)
-        {
-            var field = WithLength(lob ? InlineLob(content) : content);
-            return complex ? (collection ? new byte[] { 1, 0 } : new byte[] { 0 }).Concat(field).ToArray() : field;
-        }
-
-        private static async Task ReturningResourceReply(PacketChannel channel, byte id, byte code, byte[]? field, bool metadataMarker = false, bool fail = false, bool extraRow = false, bool tail = true)
-        {
-            channel.BeginResponse(); var header = OracleExecuteHeader(flags: metadataMarker ? 0u : 4u); header[1] = id;
-            await channel.WritePacketAsync(header); await channel.WritePacketAsync(Column("in", 8)); await channel.WritePacketAsync(Column("out", 6)); await channel.WritePacketAsync(Eof());
-            await channel.WritePacketAsync(code == 160 ? ComplexColumn("", "", element: 255) : Column("value", code));
-            await channel.WritePacketAsync(metadataMarker ? new byte[] { 254, 0, 0, 0, 16 } : Eof());
-            await channel.WritePacketAsync(field == null ? new byte[] { 0, 4 } : new byte[] { 0, 0 }.Concat(field).ToArray());
-            if (extraRow) await channel.WritePacketAsync(new byte[] { 0, 0 }.Concat(field!).ToArray());
-            await channel.WritePacketAsync(Eof()); if (tail) await channel.WritePacketAsync(fail ? Error() : Ok(1));
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchResourceReturningTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(ResourceReturningCases))]
         public async Task BatchMultiSendResourceReturningPreservesValuesAndHandles(bool asynchronous, string kind, string api)
@@ -233,5 +207,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

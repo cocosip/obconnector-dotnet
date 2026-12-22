@@ -13,9 +13,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_AcceptancePoolResetTests: TextCommandTests {         [Theory]
         [InlineData("+00:00", "+05:45")]
         [InlineData("+05:45", "+06:45")]
         public async Task AcceptanceTimeZoneIsolationUsesOffsetsWithoutRegionFiles(string baseline, string changed)
@@ -192,5 +190,5 @@ namespace OceanBaseConnector.UnitTests
                 await channel.WritePacketAsync(Eof(), stop.Token);
             }
         }
-    }
+}
 }

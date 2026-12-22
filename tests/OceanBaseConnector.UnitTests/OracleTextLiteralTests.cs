@@ -50,9 +50,7 @@ namespace OceanBaseConnector.UnitTests
         }
     }
 
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleTextLiteralTests: TextCommandTests {         [Theory]
         [InlineData(false, false, 0)]
         [InlineData(false, true, 0)]
         [InlineData(true, false, 0)]
@@ -98,5 +96,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

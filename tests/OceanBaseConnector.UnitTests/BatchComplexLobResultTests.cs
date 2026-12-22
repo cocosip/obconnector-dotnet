@@ -10,41 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> BatchComplexLobResultCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var collection in new[] { false, true })
-                    foreach (var character in new[] { false, true })
-                        for (var api = 0; api < 3; api++) yield return new object[] { asynchronous, collection, character, api };
-        }
-
-        private static IEnumerable<OceanBaseLob> ComplexResultLobs(OceanBaseComplexValue value)
-        {
-            foreach (var member in value.GetValues())
-            {
-                if (member is OceanBaseLob lob) yield return lob;
-                else if (member is OceanBaseComplexValue nested)
-                    foreach (var child in ComplexResultLobs(nested)) yield return child;
-            }
-        }
-
-        private static async Task PrepareComplexLobResult(PacketChannel channel, byte id)
-        {
-            await StatementCommand(channel, 22);
-            await channel.WritePacketAsync(new byte[] { 0, id, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0 });
-            await channel.WritePacketAsync(ComplexColumn()); await channel.WritePacketAsync(Eof());
-        }
-
-        private static async Task ReplyComplexLobResult(PacketChannel channel, byte[]? value)
-        {
-            channel.BeginResponse(); await channel.WritePacketAsync(new byte[] { 1 });
-            await channel.WritePacketAsync(ComplexColumn()); await channel.WritePacketAsync(Eof());
-            await channel.WritePacketAsync(value == null ? new byte[] { 0, 4 } : new byte[] { 0, 0 }.Concat(value).ToArray());
-            await channel.WritePacketAsync(Eof());
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchComplexLobResultTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(BatchComplexLobResultCases))]
         public async Task BatchMultiSendComplexLobResultsPreserveHandlesAfterDraining(bool asynchronous, bool collection, bool character, int api)
@@ -113,20 +79,6 @@ namespace OceanBaseConnector.UnitTests
             finally { foreach (var lob in handles) lob.Dispose(); connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-
-        private static async Task ComplexNestedLobType(PacketChannel channel)
-        {
-            await ComplexDictionaryReply(channel, 61, "Owner", "Thing", true, new[] { "Owner", "Thing", "OBJECT", "2" });
-            await StatementCommand(channel, 25);
-            await ComplexDictionaryReply(channel, 62, "Owner", "Thing", false,
-                new[] { "A", "1", "Owner", "Leaf", "OBJECT" }, new[] { "B", "2", null, "BLOB", "BLOB" });
-            await StatementCommand(channel, 25);
-            await ComplexScalarType(channel, name: "Leaf", scalar: "BLOB", collection: false);
-        }
-
-        private static byte[] ComplexLobPair(bool nested, byte[] second)
-            => (nested ? new byte[] { 0, 0 } : new byte[] { 2, 0 })
-                .Concat(WithLength(InlineLob(new byte[] { 1 }))).Concat(WithLength(second)).ToArray();
 
         [Theory]
         [InlineData(false)] [InlineData(true)]
@@ -214,5 +166,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

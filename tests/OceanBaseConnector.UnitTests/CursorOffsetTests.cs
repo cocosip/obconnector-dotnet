@@ -8,14 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static void EnableCursorOffset(DbCommand command)
-        {
-            var property = command.GetType().GetProperty("UseCursorOffset");
-            Assert.NotNull(property); Assert.Equal(false, property.GetValue(command)); property.SetValue(command, true);
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_CursorOffsetTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false, false, false)]
         [InlineData(true, false, false, false)]
@@ -372,5 +365,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

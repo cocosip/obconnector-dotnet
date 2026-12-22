@@ -5,9 +5,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_TransactionReaderCleanupTests: TextCommandTests {         [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task LocalTransactionReaderAsyncCleanupWaitsWithoutSynchronousRollback(bool dispose)
@@ -50,5 +48,5 @@ namespace OceanBaseConnector.UnitTests
             }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

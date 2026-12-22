@@ -7,22 +7,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> PrimitiveWireValues()
-        {
-            yield return new object[] { (sbyte)-2, (ushort)1, new byte[] { 254 } };
-            yield return new object[] { byte.MaxValue, (ushort)0x8001, new byte[] { 255 } };
-            yield return new object[] { short.MinValue, (ushort)2, new byte[] { 0, 128 } };
-            yield return new object[] { ushort.MaxValue, (ushort)0x8002, new byte[] { 255, 255 } };
-            yield return new object[] { int.MinValue, (ushort)3, new byte[] { 0, 0, 0, 128 } };
-            yield return new object[] { uint.MaxValue, (ushort)0x8003, new byte[] { 255, 255, 255, 255 } };
-            yield return new object[] { long.MinValue, (ushort)8, new byte[] { 0, 0, 0, 0, 0, 0, 0, 128 } };
-            yield return new object[] { ulong.MaxValue, (ushort)0x8008, new byte[] { 255, 255, 255, 255, 255, 255, 255, 255 } };
-            yield return new object[] { -1.5f, (ushort)4, new byte[] { 0, 0, 192, 191 } };
-            yield return new object[] { -1.5d, (ushort)5, new byte[] { 0, 0, 0, 0, 0, 0, 248, 191 } };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_PreparedCodecTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(PrimitiveWireValues))]
         public void PrimitiveParametersAndResultsPreserveWireValues(object value, ushort type, byte[] wire)
@@ -150,5 +135,5 @@ namespace OceanBaseConnector.UnitTests
             Assert.Equal(typeof(decimal), column.FieldType);
             Assert.Equal(0m, column.DecodeBinary(column.ReadBinaryField(new ByteCursor(new byte[4]))));
         }
-    }
+}
 }

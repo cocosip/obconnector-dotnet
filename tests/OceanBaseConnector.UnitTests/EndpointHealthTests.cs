@@ -13,7 +13,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    [Collection("Driver diagnostics")]
+    [Trait("Category", "Slow")]
     public sealed partial class EndpointHealthTests
     {
         [Theory]
@@ -90,7 +90,7 @@ namespace OceanBaseConnector.UnitTests
             using var capture = new TcpAttemptCapture();
             await Assert.ThrowsAsync<OceanBaseException>(() => Open(connection, asynchronous));
             Assert.Equal(new[] { "error", "error" }, capture.Outcomes);
-            first.Listen(1);
+            FastRefused.Recover(first);
             var serving = ServeOne(first, stop.Token);
             try
             {
@@ -109,7 +109,7 @@ namespace OceanBaseConnector.UnitTests
             using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             using var caller = new CancellationTokenSource();
             using var connection = new OceanBaseConnection($"Server=127.0.0.1:{((IPEndPoint)endpoint.LocalEndPoint!).Port},127.0.0.1:{fallback.Port};User ID=u;TLS Mode=Disabled;Host Recheck Seconds=60;Connection Timeout=8");
-            using var capture = new TcpAttemptCapture((count, outcome) => { if (count == 1 && outcome == "error") { endpoint.Listen(1); caller.Cancel(); } });
+            using var capture = new TcpAttemptCapture((count, outcome) => { if (count == 1 && outcome == "error") { FastRefused.Recover(endpoint); caller.Cancel(); } });
             var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connection.OpenAsync(caller.Token));
             Assert.Equal(caller.Token, error.CancellationToken);
             var serving = ServeOne(endpoint, stop.Token);
@@ -142,7 +142,7 @@ namespace OceanBaseConnector.UnitTests
             {
                 if (count != 1 || outcome != "error") return;
                 if (source != null) source.Clear(); else OceanBaseConnection.ClearPool(old);
-                recovered.Listen(1);
+                FastRefused.Recover(recovered);
             });
             var serving = Task.Run(async () =>
             {
@@ -214,7 +214,7 @@ namespace OceanBaseConnector.UnitTests
             using var capture = new TcpAttemptCapture((count, _) =>
             {
                 if (count != 1) return;
-                endpoint.Listen(1);
+                FastRefused.Recover(endpoint);
                 // Deliver feedback only after the total deadline, including on fast-refusal platforms.
                 Thread.Sleep(1200);
             });
@@ -260,8 +260,7 @@ namespace OceanBaseConnector.UnitTests
         }
         private static Socket Refused()
         {
-            var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            socket.Bind(new IPEndPoint(IPAddress.Loopback, 0)); return socket;
+            return FastRefused.Bind();
         }
     }
 }

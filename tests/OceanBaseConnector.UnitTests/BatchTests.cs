@@ -8,9 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Fact]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchTests: TextCommandTests {         [Fact]
         public void BatchMultiSendGroupsStopAtPacketBudget()
         {
             var requests = new[]
@@ -45,11 +43,6 @@ namespace OceanBaseConnector.UnitTests
             var groups = OceanBaseBatch.PlanMultiSendGroups(requests, 1).ToArray();
 
             Assert.Equal(new[] { (0, 1), (1, 2), (2, 3) }, groups);
-        }
-
-        private static DbBatchCommand BatchItem(DbBatch batch, string sql)
-        {
-            var item = batch.CreateBatchCommand(); item.CommandText = sql; batch.BatchCommands.Add(item); return item;
         }
 
         [Theory]
@@ -141,5 +134,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

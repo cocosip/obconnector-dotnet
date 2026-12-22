@@ -11,9 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Fact]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchInsertRewriteFailureTests: TextCommandTests {         [Fact]
         public async Task BatchInsertRewriteRetainsNullSqlValidationWithoutSending()
         {
             var server = MySqlProcedureServer(async channel => Assert.Equal(0, await channelStreamRead(channel)));
@@ -151,5 +149,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

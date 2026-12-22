@@ -9,26 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static async Task TemporaryLobCreateRequest(PacketChannel channel, bool character)
-        {
-            var request = new ByteCursor(await StatementCommand(channel, 0xa1)); request.Skip(10);
-            Assert.Equal("DECLARE lob_value " + (character ? "CLOB" : "BLOB") + "; BEGIN DBMS_LOB.CREATETEMPORARY(lob_value, FALSE, DBMS_LOB.SESSION); ? := lob_value; END;",
-                Encoding.UTF8.GetString(request.ReadLengthEncodedBytes()));
-            Assert.Equal(1u, request.ReadUInt32()); Assert.Equal(1, request.ReadUInt8()); Assert.Equal(1, request.ReadUInt8());
-            Assert.Equal((ushort)6, request.ReadUInt16()); request.Skip(16); Assert.False(request.HasRemaining);
-        }
-        private static async Task TemporaryLobFreeRequest(PacketChannel channel, bool character, byte[] locator)
-        {
-            var request = new ByteCursor(await StatementCommand(channel, 0xa1)); request.Skip(10);
-            Assert.Equal("DECLARE lob_value " + (character ? "CLOB" : "BLOB") + " := ?; BEGIN DBMS_LOB.FREETEMPORARY(lob_value); ? := '1'; END;",
-                Encoding.UTF8.GetString(request.ReadLengthEncodedBytes()));
-            Assert.Equal(2u, request.ReadUInt32()); Assert.Equal(2, request.ReadUInt8()); Assert.Equal(1, request.ReadUInt8());
-            Assert.Equal(character ? (ushort)211 : (ushort)210, request.ReadUInt16()); Assert.Equal((ushort)6, request.ReadUInt16());
-            Assert.Equal(locator, request.ReadLengthEncodedBytes()); request.Skip(16); Assert.False(request.HasRemaining);
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_TemporaryLobTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)] [InlineData(true, false)] [InlineData(false, true)] [InlineData(true, true)]
         public async Task TemporaryLobCreationAndExplicitFreeUseOriginalSession(bool async, bool character)
@@ -141,5 +122,5 @@ namespace OceanBaseConnector.UnitTests
             }
             await newServer.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

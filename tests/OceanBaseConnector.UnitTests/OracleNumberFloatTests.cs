@@ -12,9 +12,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleNumberFloatTests: TextCommandTests {         [Theory]
         [InlineData(1, 171, "700", "700", 0)]
         [InlineData(24, 255, "-7.2500", "-72500", 4)]
         [InlineData(53, 171, "0.000000000000000000000000000001", "1", 30)]
@@ -142,18 +140,10 @@ namespace OceanBaseConnector.UnitTests
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
 
-        public static IEnumerable<object[]> OracleNumberFloatReaderCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var binary in new[] { false, true })
-                    foreach (var sequential in new[] { false, true })
-                        yield return new object[] { asynchronous, binary, sequential };
-        }
-
         [Theory]
         [MemberData(nameof(OracleNumberFloatReaderCases))]
         public Task OracleNumberFloatReadersKeepExactValuesNullOverflowAndReuse(bool asynchronous, bool binary, bool sequential)
             => NumberFloatFixture.Verify(typeof(OceanBaseConnection), ProtocolFixture.Load("initial-handshake-oceanbase").Payload,
                 (channel, _) => ReadClientCommand(channel), asynchronous, binary, sequential);
-    }
+}
 }

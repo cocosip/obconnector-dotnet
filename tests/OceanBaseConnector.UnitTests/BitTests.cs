@@ -9,23 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static ResultColumn BitColumn(uint width, OceanBaseCompatibilityMode mode = OceanBaseCompatibilityMode.MySql, byte scale = 0, ushort flags = 0)
-            => ResultColumn.Parse(SchemaColumn("bits", 16, width, scale: scale, charset: 63, flags: flags), mode);
-
-        public static IEnumerable<object[]> BitWidths()
-        {
-            for (var width = 1; width <= 64; width++) yield return new object[] { width };
-        }
-
-        private static byte[] BitBytes(ulong value, int width)
-        {
-            var bytes = new byte[(width + 7) / 8];
-            for (var i = bytes.Length - 1; i >= 0; i--) { bytes[i] = (byte)value; value >>= 8; }
-            return bytes;
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BitTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(BitWidths))]
         public void BitEveryWidthRetainsZeroHighBitAndMaximumInBothProtocols(int width)
@@ -243,5 +227,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

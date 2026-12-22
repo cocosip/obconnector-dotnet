@@ -9,16 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> ReturnNameDerivationCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var mysql in new[] { false, true })
-                    foreach (var shape in new[] { "ordinary", "exact", "chain", "gap", "maximum" })
-                        yield return new object[] { asynchronous, mysql, shape };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_DeriveReturnNameTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(ReturnNameDerivationCases))]
         public async Task DeriveFunctionReturnNameAvoidsFormalLabelsWithoutChangingTheirIdentity(bool asynchronous, bool mysql, string shape)
@@ -103,5 +94,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

@@ -11,9 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ComplexParameterTests: TextCommandTests {         [Theory]
         [InlineData(false, false)] [InlineData(true, false)] [InlineData(false, true)] [InlineData(true, true)]
         public async Task ComplexNamedParametersExecuteAndReuseStatementWithTypedNull(bool async, bool collection)
         {
@@ -48,14 +46,6 @@ namespace OceanBaseConnector.UnitTests
             }
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
-        public static IEnumerable<object[]> ComplexOutputCases()
-        {
-            foreach (var async in new[] { false, true })
-                foreach (var collection in new[] { false, true })
-                    foreach (var result in new[] { "value", "null", "zero", "tail-error", "wrong-scalar", "wrong-schema", "wrong-name" })
-                        yield return new object[] { async, collection, result };
         }
 
         [Theory]
@@ -429,5 +419,5 @@ namespace OceanBaseConnector.UnitTests
             var value = Assert.IsType<OceanBaseComplexValue>(parameter.Value); Assert.Same(type, value.Type);
             Assert.Equal(new byte[] { 42 }, value.GetValues()[0]);
         }
-    }
+}
 }

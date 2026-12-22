@@ -9,9 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ConnectionSchemaEdgeTests: TextCommandTests {         [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task ConnectionSchemaNeverRoundsTinyFractionsBeforeIntegerValidation(bool floating)
@@ -149,5 +147,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); first.Stop(); second.Stop(); }
             await Task.WhenAll(first.Completion, second.Completion).WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

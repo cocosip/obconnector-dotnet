@@ -8,22 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static byte[] ZonedPayload(sbyte hour = 5, sbyte minute = 30, uint nanos = 123456789, byte scale = 9,
-            string? name = "Asia/Kolkata", string? abbreviation = "IST")
-        {
-            var timestamp = NanosPayload(nanos, scale);
-            var zone = Encoding.UTF8.GetBytes(name ?? "");
-            var abbr = Encoding.UTF8.GetBytes(abbreviation ?? "");
-            var data = new byte[16 + zone.Length + abbr.Length];
-            timestamp.CopyTo(data, 0);
-            data[12] = unchecked((byte)hour); data[13] = unchecked((byte)minute);
-            data[14] = (byte)zone.Length; zone.CopyTo(data, 15);
-            data[15 + zone.Length] = (byte)abbr.Length; abbr.CopyTo(data, 16 + zone.Length);
-            return data;
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_TimeZoneTimestampTests: TextCommandTests { 
         [Theory]
         [InlineData(0)]
         [InlineData(7)]
@@ -383,5 +368,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

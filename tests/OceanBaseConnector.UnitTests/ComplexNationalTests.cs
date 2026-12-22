@@ -10,33 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private const string ComplexNationalStorageSql = "SELECT VALUE FROM NLS_DATABASE_PARAMETERS WHERE PARAMETER = 'NLS_NCHAR_CHARACTERSET'";
-
-        private static async Task<byte[]> ComplexNationalCommand(PacketChannel channel, byte code, string national)
-        {
-            var request = await ReadNationalClientCommand(channel, national); Assert.Equal(code, request[0]); return request;
-        }
-
-        private static async Task ComplexNationalDictionary(PacketChannel channel, string scalar, string? storage = "AL16UTF16", bool collection = false)
-        {
-            await ComplexScalarType(channel, scalar: scalar, collection: collection);
-            channel.BeginCommand();
-            await Query(channel, ComplexNationalStorageSql);
-            await channel.WritePacketAsync(new byte[] { 1 }); await channel.WritePacketAsync(Column("VALUE", 253)); await channel.WritePacketAsync(Eof());
-            await channel.WritePacketAsync(storage == null ? new byte[] { 251 } : WithLength(Encoding.UTF8.GetBytes(storage)));
-            await channel.WritePacketAsync(Eof());
-        }
-
-        public static IEnumerable<object[]> ComplexNationalCases()
-        {
-            foreach (var scalar in new[] { "NCHAR", "NVARCHAR2" })
-                foreach (var national in new[] { "utf8mb4", "utf16" }.Concat(TestInfrastructure.ClientCharacterSetFixture.Samples.Select(s => s.Name)))
-                    foreach (var asynchronous in new[] { false, true })
-                        foreach (var sequential in new[] { false, true }) yield return new object[] { scalar, national, asynchronous, sequential };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ComplexNationalTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(ComplexNationalCases))]
         public async Task ComplexNationalPublicPathsKeepStorageInputAndOutputEncodingsDistinct(string scalar, string national, bool asynchronous, bool sequential)
@@ -196,5 +170,5 @@ namespace OceanBaseConnector.UnitTests
             Assert.Throws<NotSupportedException>(() => column.DecodeBinary(new byte[] { 1, 0, 1, 65 }));
             Assert.Null(Assert.Single(Assert.IsType<OceanBaseComplexValue>(column.DecodeBinary(new byte[] { 1, 4 })).GetValues()));
         }
-    }
+}
 }

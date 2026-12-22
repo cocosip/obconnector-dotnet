@@ -10,36 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> OwnedLobDrainCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var character in new[] { false, true })
-                    foreach (var anonymous in new[] { false, true })
-                        yield return new object[] { asynchronous, character, anonymous };
-        }
-
-        private static async Task OwnedLobDrainPrepared(PacketChannel channel, byte id, byte code, bool anonymous)
-        {
-            await StatementCommand(channel, 22);
-            await channel.WritePacketAsync(new byte[] { 0, id, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0 });
-            await channel.WritePacketAsync(anonymous ? ComplexColumn("", "", element: code) : Column("lob", code));
-            await channel.WritePacketAsync(Eof());
-        }
-
-        private static async Task OwnedLobDrainReply(PacketChannel channel, byte code, bool anonymous, bool binary, bool isNull)
-        {
-            channel.BeginResponse(); await channel.WritePacketAsync(new byte[] { 1 });
-            await channel.WritePacketAsync(anonymous ? ComplexColumn("", "", element: code) : Column("lob", code));
-            await channel.WritePacketAsync(Eof());
-            var field = WithLength(InlineLob(new byte[] { 97 }));
-            if (anonymous) field = new byte[] { 1, 0 }.Concat(field).ToArray();
-            await channel.WritePacketAsync(isNull ? binary ? new byte[] { 0, 4 } : new byte[] { 251 }
-                : binary ? new byte[] { 0, 0 }.Concat(field).ToArray() : field);
-            await channel.WritePacketAsync(Eof());
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OwnedBatchLobDrainTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(OwnedLobDrainCases))]
         public async Task OwnedMultiSendNonQueryDrainsLobsWithoutAllocatingHandles(bool asynchronous, bool character, bool anonymous)
@@ -144,5 +115,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

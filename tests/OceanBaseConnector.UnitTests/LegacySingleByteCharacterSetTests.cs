@@ -7,20 +7,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> LegacySingleByteTables()
-        {
-            foreach (var (ids, digest, assigned) in new[]
-            {
-                (new ushort[] { 4, 80 }, "F48789B60431A991F763F31AC1170743734EDE825E3D301614CB602EABB22E8A", 256),
-                (new ushort[] { 6, 72 }, "AB7672987DB7C4E8220F575053B7629D10608B1786E9C0187B230A6AC4FD0568", 255),
-                (new ushort[] { 39, 53 }, "592E5C565694EDF0A55FFDC465FD153DB86987E7BB41EF363B7142B23CEB5F8A", 256),
-                (new ushort[] { 10, 82 }, "EBE5CA0EC8F633654091E3757E7EE38C1E8678DDC5A08FD62544D7237D5E5017", 127),
-            })
-                foreach (var id in ids) yield return new object[] { id, digest, assigned };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_LegacySingleByteCharacterSetTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(LegacySingleByteTables))]
         public void LegacySingleByteMappingsMatchPublishedTablesAndRejectHoles(ushort collation, string digest, int assigned)
@@ -67,5 +54,5 @@ namespace OceanBaseConnector.UnitTests
             Assert.Throws<ArgumentException>(() => ClientCharacterSet.Parse("swe7"));
             Assert.Throws<ArgumentException>(() => new OceanBaseConnectionStringBuilder("Character Set=swe7"));
         }
-    }
+}
 }

@@ -10,9 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_PooledExternalLobLifecycleTests: TextCommandTests {         [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task ResourceCleanupRetainsUnobservedReadAndIndependentFailures(bool observed)
@@ -23,15 +21,6 @@ namespace OceanBaseConnector.UnitTests
             var error = await Assert.ThrowsAsync<AggregateException>(() => FinishResourceTest(
                 new Action[] { () => throw cleanup }, Task.FromException(peer), stop, primary, Task.FromException(read), observed ? read : null));
             Assert.Equal(observed ? new Exception[] { primary, cleanup, peer } : new Exception[] { primary, cleanup, peer, read }, error.InnerExceptions);
-        }
-
-        public static IEnumerable<object[]> ExternalLobInterruptions()
-        {
-            foreach (var character in new[] { false, true })
-                foreach (var asynchronous in new[] { false, true })
-                    foreach (var interruption in new[] { "cancel", "close", "handle", "stream", "timeout" })
-                        if (asynchronous || interruption != "cancel")
-                            yield return new object[] { character, asynchronous, interruption };
         }
 
         [Theory]
@@ -119,5 +108,5 @@ namespace OceanBaseConnector.UnitTests
                 await FinishResourceTest(new Action[] { () => text?.Dispose(), () => stream?.Dispose(), () => lob?.Dispose(), connection.Close, () => OceanBaseConnection.ClearPool(connection), () => stop.Cancel(), listener.Stop }, serving, stop, failure, pending, observedReadError);
             }
         }
-    }
+}
 }

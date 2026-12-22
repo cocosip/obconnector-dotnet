@@ -13,6 +13,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
+    [Trait("Category", "Slow")]
     public sealed partial class DiscoveryBlacklistLifecycleTests
     {
         [Theory]
@@ -108,6 +109,6 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); OceanBaseConnection.ClearPool(connection); }
         }
         private static IOceanBaseAddressResolver Resolver(bool ocp, TnsFileFixture file, OcpHttpFixture http) => ocp ? new OceanBaseOcpAddressResolver(http.Client, new Uri("https://ocp.example/"), "APP") : new OceanBaseTnsAddressResolver(file.Path, "APP");
-        private static Socket Refused() { var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp); socket.Bind(new IPEndPoint(IPAddress.Loopback, 0)); return socket; }
+        private static Socket Refused() => FastRefused.Bind();
     }
 }

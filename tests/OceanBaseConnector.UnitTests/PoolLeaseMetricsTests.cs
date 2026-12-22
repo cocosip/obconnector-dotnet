@@ -13,7 +13,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    [Collection("Driver diagnostics")]
+    [Trait("Category", "Slow")]
     public sealed class PoolLeaseMetricsTests
     {
         [Theory]
@@ -214,6 +214,7 @@ namespace OceanBaseConnector.UnitTests
 
         private sealed class LeaseCapture : IDisposable
         {
+            private readonly string _scope = TestScope.Ensure();
             private readonly MeterListener _listener = new MeterListener();
             private long _current, _borrows;
             private int _invalidMetadata;
@@ -231,6 +232,7 @@ namespace OceanBaseConnector.UnitTests
                 };
                 _listener.SetMeasurementEventCallback<long>((instrument, value, tags, _) =>
                 {
+                    if (!TestScope.Is(_scope)) return;
                     if (tags.Length != 0) Interlocked.Increment(ref _invalidMetadata);
                     if (instrument.Name == "oceanbase.client.pool.leased")
                     {
@@ -242,6 +244,7 @@ namespace OceanBaseConnector.UnitTests
                 });
                 _listener.SetMeasurementEventCallback<double>((instrument, value, tags, _) =>
                 {
+                    if (!TestScope.Is(_scope)) return;
                     if (instrument.Name != "oceanbase.client.pool.wait.duration") return;
                     foreach (var tag in tags)
                         if (tag.Key == "oceanbase.outcome") WaitOutcomes.Add(Convert.ToString(tag.Value, System.Globalization.CultureInfo.InvariantCulture)!);

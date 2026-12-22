@@ -10,18 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> CharacterSetReaderCases()
-        {
-            for (var sample = 0; sample < CharacterSetFixture.Samples.Length; sample++)
-                foreach (var oracle in new[] { false, true })
-                    foreach (var asynchronous in new[] { false, true })
-                        foreach (var binary in new[] { false, true })
-                            foreach (var sequential in new[] { false, true })
-                                yield return new object[] { sample, oracle, asynchronous, binary, sequential };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_CharacterSetReaderTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(CharacterSetReaderCases))]
         public Task CharacterSetPublicReadersPreserveValuesNullsAndSessionReuse(int sample, bool oracle, bool asynchronous, bool binary, bool sequential)
@@ -81,5 +70,5 @@ namespace OceanBaseConnector.UnitTests
                 catch when (failure != null) { }
             }
         }
-    }
+}
 }

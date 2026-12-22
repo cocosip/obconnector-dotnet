@@ -10,22 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static ResultColumn ValueColumn(byte type, OceanBaseCompatibilityMode mode, byte precision = 10, byte scale = 0, ushort charset = 45, ushort flags = 0)
-            => ResultColumn.Parse(ValueColumnPacket(type, precision, scale, charset, flags), mode);
-
-        private static byte[] ValueColumnPacket(byte type, byte precision = 10, byte scale = 0, ushort charset = 45, ushort flags = 0)
-        {
-            var packet = Column("v", type, charset, flags);
-            var length = (uint)(precision + ((flags & 32) == 0 ? 1 : 0) + (scale > 0 ? 1 : 0));
-            var offset = packet.Length - 10;
-            for (var i = 0; i < 4; i++) packet[offset + i] = (byte)(length >> (8 * i));
-            packet[packet.Length - 3] = scale;
-            packet[packet.Length - 2] = precision;
-            return packet;
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ValueCodecTests: TextCommandTests { 
         [Theory]
         [InlineData(0, OceanBaseCompatibilityMode.MySql)]
         [InlineData(246, OceanBaseCompatibilityMode.MySql)]
@@ -377,5 +362,5 @@ namespace OceanBaseConnector.UnitTests
             foreach (var type in new byte[] { 13, 16, 210, 211 })
                 Assert.Throws<NotSupportedException>(() => ValueColumn(type, OceanBaseCompatibilityMode.Oracle).Decode(new byte[] { 1 }));
         }
-    }
+}
 }

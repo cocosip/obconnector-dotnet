@@ -10,15 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        public static IEnumerable<object[]> LobOutputCases()
-        {
-            foreach (var direction in new[] { ParameterDirection.Output, ParameterDirection.InputOutput, ParameterDirection.ReturnValue })
-                foreach (var character in new[] { false, true })
-                    foreach (var kind in new[] { "value", "null", "error" }) yield return new object[] { direction, character, kind };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_LobOutputTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(LobOutputCases))]
         public async Task LobOutputsPublishAtomicallyAndBindOriginalLocators(ParameterDirection direction, bool character, string kind)
@@ -69,5 +61,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

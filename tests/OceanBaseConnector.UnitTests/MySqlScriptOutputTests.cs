@@ -10,9 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_MySqlScriptOutputTests: TextCommandTests {         [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task MySqlScriptReturnValuePublishesAfterHiddenSelect(bool asynchronous)
@@ -76,15 +74,6 @@ namespace OceanBaseConnector.UnitTests
             Assert.Same(returnValue, Assert.Single(plan.Outputs));
             Assert.Equal("SET @obc_test_0=42; SELECT 1", plan.Bindings.CommandText);
             Assert.Equal("SELECT @obc_test_0", plan.OutputSql);
-        }
-
-        private static (OceanBaseParameter Output, OceanBaseParameter InOut) AddMySqlScriptParameters(OceanBaseCommand command)
-        {
-            command.CommandText = "CALL p(?,?); SELECT ?";
-            var output = new OceanBaseParameter { Direction = ParameterDirection.Output, Value = new object() };
-            var inout = new OceanBaseParameter { Direction = ParameterDirection.InputOutput, Value = "中文'input" };
-            command.Parameters.Add(output); command.Parameters.Add(inout); command.Parameters.Add(new OceanBaseParameter { Value = 7 });
-            return (output, inout);
         }
 
         [Theory]
@@ -305,5 +294,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

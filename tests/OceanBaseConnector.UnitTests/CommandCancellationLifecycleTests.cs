@@ -5,9 +5,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_CommandCancellationLifecycleTests: TextCommandTests {         [Theory]
         [InlineData(false, false)]
         [InlineData(false, true)]
         [InlineData(true, false)]
@@ -33,5 +31,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); first.Stop(); second.Stop(); }
             await Task.WhenAll(first.Completion, second.Completion).WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

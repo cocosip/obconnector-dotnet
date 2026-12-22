@@ -7,9 +7,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleUnspecifiedNumberTests: TextCommandTests {         [Theory]
         [InlineData(255, "7", "7", 0)]
         [InlineData(255, "7.25", "725", 2)]
         [InlineData(255, "40", "40", 0)]
@@ -42,5 +40,5 @@ namespace OceanBaseConnector.UnitTests
             foreach (var binary in new[] { false, true })
                 Assert.Throws<OverflowException>(() => column.DecodeDecimal(Encoding.ASCII.GetBytes(text), binary));
         }
-    }
+}
 }

@@ -9,35 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static async Task LimitedResultPrefix(PacketChannel channel, int shape = 0)
-        {
-            if (shape == 2) await channel.WritePacketAsync(Ok(2, 14));
-            else
-            {
-                if (shape == 0)
-                {
-                    await BatchTextResult(channel, "alpha", terminate: false);
-                    await channel.WritePacketAsync(new byte[] { 5, 98, 114, 97, 118, 111 });
-                }
-                else
-                {
-                    await channel.WritePacketAsync(new byte[] { 1 }); await channel.WritePacketAsync(Column("value", 253)); await channel.WritePacketAsync(Eof());
-                }
-                await channel.WritePacketAsync(Eof(14)); await channel.WritePacketAsync(Ok(2, 14));
-            }
-            await BatchTextResult(channel, "hidden");
-        }
-
-        public static IEnumerable<object[]> CommandSingleRowCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var mysql in new[] { false, true })
-                    foreach (var shape in new[] { 0, 1, 2 })
-                        yield return new object[] { asynchronous, mysql, shape };
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_LimitedResultBehaviorTests: TextCommandTests { 
         [Theory]
         [MemberData(nameof(CommandSingleRowCases))]
         public async Task CommandSingleRowNeverExposesLaterResultsEvenWithEmptyFirstResult(bool asynchronous, bool mysql, int shape)
@@ -63,14 +35,6 @@ namespace OceanBaseConnector.UnitTests
             }
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
-        public static IEnumerable<object[]> BatchLimitedResultCases()
-        {
-            foreach (var asynchronous in new[] { false, true })
-                foreach (var mysql in new[] { false, true })
-                    foreach (var behavior in new[] { CommandBehavior.SingleRow, CommandBehavior.SingleResult, CommandBehavior.SingleRow | CommandBehavior.SingleResult })
-                        yield return new object[] { asynchronous, mysql, behavior };
         }
 
         [Theory]
@@ -264,5 +228,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

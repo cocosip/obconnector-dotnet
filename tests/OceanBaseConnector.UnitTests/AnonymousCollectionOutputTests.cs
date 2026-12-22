@@ -10,9 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Fact]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_AnonymousCollectionOutputTests: TextCommandTests {         [Fact]
         public void NamedWholeColumnReturningAcceptsOpaqueObjectMetadataOnlyWithDeclaredType()
         {
             var type = ComplexResultType(false, ComplexResultScalar("A", 203));
@@ -107,14 +105,6 @@ namespace OceanBaseConnector.UnitTests
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
 
-        public static IEnumerable<object[]> AnonymousOutputCases()
-        {
-            foreach (var async in new[] { false, true })
-                foreach (var direction in new[] { ParameterDirection.Output, ParameterDirection.InputOutput, ParameterDirection.ReturnValue })
-                    foreach (var name in new[] { "NUMBER", "VARCHAR2", "CHAR", "RAW", "DATE", "TIMESTAMP", "INTERVAL YEAR TO MONTH", "INTERVAL DAY TO SECOND" })
-                        yield return new object[] { async, direction, name };
-        }
-
         [Theory]
         [MemberData(nameof(AnonymousOutputCases))]
         public async Task AnonymousScalarArraysRoundTripAllOutputDirections(bool async, ParameterDirection direction, string name)
@@ -158,13 +148,6 @@ namespace OceanBaseConnector.UnitTests
             }
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
-        public static IEnumerable<object[]> AnonymousOutputResults()
-        {
-            foreach (var async in new[] { false, true })
-                foreach (var result in new[] { "value", "null", "empty", "zero", "tail-error", "wrong-element", "wrong-null", "wrong-zero", "wrong-named", "wrong-scalar", "unknown-element" })
-                    yield return new object[] { async, result };
         }
 
         [Theory]
@@ -259,5 +242,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

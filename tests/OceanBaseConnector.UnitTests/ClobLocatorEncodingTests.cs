@@ -11,9 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ClobLocatorEncodingTests: TextCommandTests {         [Theory]
         [InlineData("4.4.1.0", false, false)]
         [InlineData("4.4.1.0", false, true)]
         [InlineData("4.4.1.0", true, false)]
@@ -59,18 +57,6 @@ namespace OceanBaseConnector.UnitTests
             }
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
-        private static byte[] ClobEncodingLocator(string text, bool v2, byte[]? payload = null)
-        {
-            payload ??= Encoding.UTF8.GetBytes(text);
-            if (!v2) return InlineLob(payload);
-            var bytes = new byte[36 + payload.Length];
-            BinaryPrimitives.WriteUInt32LittleEndian(bytes, 0x18401);
-            BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(4), 0x2102);
-            BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(8), 0x8501);
-            BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(28), (ulong)payload.Length);
-            payload.CopyTo(bytes, 36); return bytes;
         }
 
         [Fact]
@@ -157,5 +143,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

@@ -11,25 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static async Task<byte[]> StatementCommand(PacketChannel channel, byte code, bool deprecated = false)
-        {
-            channel.BeginCommand();
-            var request = await ReadClientCommand(channel, deprecated);
-            Assert.Equal(code, request[0]);
-            return request;
-        }
-
-        private static async Task Prepared(PacketChannel channel, byte id, ushort parameters, ushort columns = 0, bool deprecated = false)
-        {
-            await channel.WritePacketAsync(new byte[] { 0, id, 0, 0, 0, (byte)columns, (byte)(columns >> 8), (byte)parameters, (byte)(parameters >> 8), 0, 0, 0 });
-            for (var i = 0; i < parameters; i++) await channel.WritePacketAsync(Column("p", 253));
-            if (parameters > 0 && !deprecated) await channel.WritePacketAsync(Eof());
-            for (var i = 0; i < columns; i++) await channel.WritePacketAsync(Column("n", 8));
-            if (columns > 0 && !deprecated) await channel.WritePacketAsync(Eof());
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_PreparedCommandTests: TextCommandTests { 
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
@@ -112,12 +94,6 @@ namespace OceanBaseConnector.UnitTests
             }
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
-        public static IEnumerable<object[]> PrepareAsyncTargetAssets()
-        {
-            yield return new object[] { "netstandard2.1" };
-            yield return new object[] { "net" + Environment.Version.Major + ".0" };
         }
 
         [Theory]
@@ -509,5 +485,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

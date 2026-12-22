@@ -10,44 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static byte[] SourceComplexColumn(string table = "SourceTable", string column = "Value", string database = "TableOwner", string typeName = "Thing")
-        {
-            using var stream = new MemoryStream(); using var writer = new BinaryWriter(stream);
-            foreach (var name in new[] { "def", database, "alias", table, "value_alias", column })
-                PreparedParameters.WriteBytes(writer, Encoding.UTF8.GetBytes(name));
-            var basic = Column("complex", 160);
-            writer.Write(basic, basic.Length - 13, 13);
-            PreparedParameters.WriteBytes(writer, Array.Empty<byte>());
-            PreparedParameters.WriteBytes(writer, Encoding.UTF8.GetBytes(typeName));
-            writer.Write((byte)251);
-            if (typeName.Length == 0) writer.Write((byte)0);
-            return stream.ToArray();
-        }
-
-        private static async Task SourceComplexPrepare(PacketChannel channel, params byte[][] columns)
-        {
-            await StatementCommand(channel, 22);
-            await channel.WritePacketAsync(new byte[] { 0, 181, 0, 0, 0, (byte)columns.Length, 0, 0, 0, 0, 0, 0 });
-            foreach (var column in columns) await channel.WritePacketAsync(column);
-            await channel.WritePacketAsync(Eof());
-        }
-
-        private static async Task SourceTypeLookup(PacketChannel channel, string table = "SourceTable", string column = "Value", bool rejectedRow = false, params string?[][] rows)
-        {
-            var request = await StatementCommand(channel, 22);
-            var sql = Encoding.UTF8.GetString(request, 1, request.Length - 1);
-            Assert.Contains("ALL_TAB_COLUMNS", sql);
-            Assert.Contains("OWNER = ?", sql); Assert.Contains("TABLE_NAME = ?", sql); Assert.Contains("COLUMN_NAME = ?", sql);
-            Assert.DoesNotContain("TableOwner", sql); Assert.DoesNotContain(table, sql);
-            await Prepared(channel, 182, 3);
-            Assert.Equal(PreparedParameters.Execute(182, PreparedParameters.Encode(new[] {
-                new OceanBaseParameter { Value = "TableOwner" }, new OceanBaseParameter { Value = table }, new OceanBaseParameter { Value = column }
-            }, OceanBaseCompatibilityMode.Oracle)), await StatementCommand(channel, 23));
-            await ComplexDictionaryRows(channel, new[] { "DATA_TYPE_OWNER", "DATA_TYPE" }, rows, terminate: !rejectedRow);
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ComplexSourceColumnTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false)] [InlineData(true, false)] [InlineData(false, true)] [InlineData(true, true)]
         public async Task ComplexResultResolvesMissingOwnerFromSourceColumnOnEveryExecution(bool asynchronous, bool omittedTypeName)
@@ -226,5 +189,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

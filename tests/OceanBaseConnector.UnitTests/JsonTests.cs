@@ -10,11 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static ResultColumn JsonColumn(ushort charset = 63, OceanBaseCompatibilityMode mode = OceanBaseCompatibilityMode.MySql, byte scale = 0)
-            => ResultColumn.Parse(SchemaColumn("json", 245, uint.MaxValue, scale: scale, charset: charset), mode);
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_JsonTests: TextCommandTests { 
         [Theory]
         [InlineData(63)]
         [InlineData(33)]
@@ -291,5 +287,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

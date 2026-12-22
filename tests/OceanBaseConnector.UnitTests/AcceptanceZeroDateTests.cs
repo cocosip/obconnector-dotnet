@@ -13,9 +13,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_AcceptanceZeroDateTests: TextCommandTests {         [Theory]
         [InlineData(false, true, "MySql", false)]
         [InlineData(true, false, "MySql", false)]
         [InlineData(true, true, "Oracle", false)]
@@ -145,20 +143,5 @@ namespace OceanBaseConnector.UnitTests
                 catch (ObjectDisposedException) when (stop.IsCancellationRequested) { }
             }
         }
-
-        private static byte[] ZeroAcceptanceBinaryFields(int row) => row switch
-        {
-            0 => new byte[] { 4, 232, 7, 2, 29, 11, 232, 7, 2, 29, 1, 2, 3, 64, 226, 1, 0 },
-            1 => new byte[] { 4, 232, 7, 0, 12, 11, 232, 7, 2, 0, 1, 2, 3, 64, 226, 1, 0 },
-            2 => new byte[] { 0, 0 },
-            _ => Array.Empty<byte>(),
-        };
-        private static byte[] ZeroAcceptanceTextFields(int row) => row switch
-        {
-            0 => WithLength(Encoding.ASCII.GetBytes("2024-02-29")).Concat(WithLength(Encoding.ASCII.GetBytes("2024-02-29 01:02:03.123456"))).ToArray(),
-            1 => WithLength(Encoding.ASCII.GetBytes("2024-00-12")).Concat(WithLength(Encoding.ASCII.GetBytes("2024-02-00 01:02:03.123456"))).ToArray(),
-            2 => WithLength(Encoding.ASCII.GetBytes("0000-00-00")).Concat(WithLength(Encoding.ASCII.GetBytes("0000-00-00 00:00:00.000000"))).ToArray(),
-            _ => new byte[] { 251, 251 },
-        };
-    }
+}
 }

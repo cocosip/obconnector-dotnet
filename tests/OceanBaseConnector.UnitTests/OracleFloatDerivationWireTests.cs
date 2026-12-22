@@ -11,9 +11,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleFloatDerivationWireTests: TextCommandTests {         [Theory]
         [InlineData(false, "FLOAT")]
         [InlineData(true, "FLOAT")]
         [InlineData(false, "NUMBER_FLOAT")]
@@ -161,5 +159,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

@@ -9,11 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static ResultColumn YearColumn(OceanBaseCompatibilityMode mode = OceanBaseCompatibilityMode.MySql, uint length = 4, byte scale = 0)
-            => ResultColumn.Parse(SchemaColumn("y", 13, length, scale: scale), mode);
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_YearTests: TextCommandTests { 
         [Theory]
         [InlineData(0)]
         [InlineData(1901)]
@@ -214,5 +210,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

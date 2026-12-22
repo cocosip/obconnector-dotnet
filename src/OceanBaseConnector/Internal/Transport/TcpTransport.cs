@@ -16,6 +16,10 @@ namespace OceanBaseConnector.Internal.Transport
     /// </summary>
     internal sealed class TcpTransport : IDisposable
     {
+        // Test-only hook: lets unit tests fail a marked endpoint immediately instead of
+        // waiting for the OS SYN retransmission that precedes ConnectionRefused.
+        internal static Func<string, int, bool>? FailFast;
+
         private readonly TcpClient _client;
 
         private TcpTransport(TcpClient client)
@@ -33,6 +37,8 @@ namespace OceanBaseConnector.Internal.Transport
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (FailFast?.Invoke(host, port) == true)
+                    throw CreateConnectFailureException(host, port, new SocketException((int)SocketError.ConnectionRefused));
                 using var registration = cancellationToken.Register(client.Close);
                 var asyncResult = client.BeginConnect(host, port, null, null);
                 // The runtime owns this handle; synchronously completed connects may share it.
@@ -71,6 +77,9 @@ namespace OceanBaseConnector.Internal.Transport
             var client = new TcpClient();
             try
             {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (FailFast?.Invoke(host, port) == true)
+                    throw CreateConnectFailureException(host, port, new SocketException((int)SocketError.ConnectionRefused));
                 using var combinedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 combinedCts.CancelAfter(timeout);
 

@@ -7,9 +7,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_AmbientTransactionFailureTests: TextCommandTests {         [Theory]
         [InlineData(false, false)]
         [InlineData(false, true)]
         [InlineData(true, false)]
@@ -169,14 +167,14 @@ namespace OceanBaseConnector.UnitTests
                 await AmbientControl(channel, "after timeout", (byte)(oracle ? 6 : 2));
             });
             using var connection = new OceanBaseConnection(Configuration(server.Port) + ";Command Timeout=5");
-            using var transaction = new CommittableTransaction(new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted, Timeout = TimeSpan.FromSeconds(1) });
+            using var transaction = new CommittableTransaction(new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.ReadCommitted, Timeout = TimeSpan.FromMilliseconds(500) });
             transaction.TransactionCompleted += (_, args) => completed.TrySetResult(args.Transaction!.TransactionInformation.Status);
             Task? enlisting = null;
             try
             {
                 await connection.OpenAsync(); enlisting = Task.Run(() => connection.EnlistTransaction(transaction));
                 await received.Task.WaitAsync(TimeSpan.FromSeconds(10));
-                await Task.Delay(TimeSpan.FromMilliseconds(2100)); Assert.False(enlisting.IsCompleted);
+                await Task.Delay(TimeSpan.FromMilliseconds(900)); Assert.False(enlisting.IsCompleted);
                 release.SetResult(); await enlisting.WaitAsync(TimeSpan.FromSeconds(10));
                 Assert.Equal(TransactionStatus.Aborted, await completed.Task.WaitAsync(TimeSpan.FromSeconds(10)));
                 Assert.Equal(ConnectionState.Open, connection.State);
@@ -191,5 +189,5 @@ namespace OceanBaseConnector.UnitTests
             }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

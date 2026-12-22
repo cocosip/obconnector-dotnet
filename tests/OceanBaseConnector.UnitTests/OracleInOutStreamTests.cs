@@ -9,17 +9,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        private static async Task OracleInOutStreamReply(PacketChannel channel, bool rawOutput = true)
-        {
-            var header = OracleExecuteHeader(1, 1, 4); header[1] = 60;
-            await channel.WritePacketAsync(header);
-            await channel.WritePacketAsync(Column("p", 254, charset: 63)); await channel.WritePacketAsync(Eof());
-            await channel.WritePacketAsync(Column("p", rawOutput ? (byte)203 : (byte)254, charset: rawOutput ? (ushort)63 : (ushort)45)); await channel.WritePacketAsync(Eof());
-            await channel.WritePacketAsync(rawOutput ? new byte[] { 0, 0, 2, 0, 255 } : new byte[] { 0, 0, 4, 48, 48, 70, 70 }); await channel.WritePacketAsync(Eof());
-        }
-
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_OracleInOutStreamTests: TextCommandTests { 
         [Theory]
         [InlineData(false, false, 0)]
         [InlineData(true, false, 0)]
@@ -198,5 +188,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

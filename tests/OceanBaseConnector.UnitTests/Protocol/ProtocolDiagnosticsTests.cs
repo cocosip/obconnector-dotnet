@@ -8,11 +8,13 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using OceanBaseConnector.Internal.Protocol;
+using OceanBaseConnector.UnitTests.TestInfrastructure;
 using Xunit;
 
 namespace OceanBaseConnector.UnitTests.Protocol
 {
     [Collection("Driver diagnostics")]
+    [Trait("Category", "Slow")]
     public sealed partial class ProtocolDiagnosticsTests
     {
         private const string ListenerName = "OceanBaseConnector.Protocol";
@@ -271,6 +273,7 @@ namespace OceanBaseConnector.UnitTests.Protocol
 
         private sealed class Capture : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
         {
+            private readonly string _scope = TestScope.Ensure();
             private readonly IDisposable _all;
             private readonly List<IDisposable> _subscriptions = new();
             private readonly Func<string, bool>? _filter;
@@ -279,9 +282,9 @@ namespace OceanBaseConnector.UnitTests.Protocol
             public Capture(Func<string, bool>? filter = null, Action? callback = null)
             { _filter = filter; _callback = callback; _all = DiagnosticListener.AllListeners.Subscribe(this); }
             public void OnNext(DiagnosticListener value)
-            { if (value.Name == ListenerName) _subscriptions.Add(value.Subscribe(this, (name, _, _) => _filter?.Invoke(name) ?? true)); }
+            { if (value.Name == ListenerName) _subscriptions.Add(value.Subscribe(this, (name, _, _) => TestScope.Is(_scope) && (_filter?.Invoke(name) ?? true))); }
             public void OnNext(KeyValuePair<string, object?> value)
-            { _callback?.Invoke(); Events.Enqueue(new(value.Key, Assert.IsAssignableFrom<IReadOnlyDictionary<string, object?>>(value.Value))); }
+            { if (!TestScope.Is(_scope)) return; _callback?.Invoke(); Events.Enqueue(new(value.Key, Assert.IsAssignableFrom<IReadOnlyDictionary<string, object?>>(value.Value))); }
             public void OnCompleted() { }
             public void OnError(Exception error) { }
             public void Dispose() { _all.Dispose(); foreach (var subscription in _subscriptions) subscription.Dispose(); }

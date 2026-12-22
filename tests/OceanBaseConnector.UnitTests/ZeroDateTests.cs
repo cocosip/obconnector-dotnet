@@ -10,9 +10,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ZeroDateTests: TextCommandTests {         [Theory]
         [InlineData(10, "OceanBaseDate")]
         [InlineData(12, "OceanBaseDateTime")]
         [InlineData(7, "OceanBaseDateTime")]
@@ -148,15 +146,6 @@ namespace OceanBaseConnector.UnitTests
             Assert.Throws<NotSupportedException>(() => PreparedParameters.Encode(new[] { parameter }));
         }
 
-        private static void UseInternalMySqlFixture(OceanBaseConnection connection)
-        {
-            // A05 still rejects untrusted MySQL authentication; this isolates post-auth mode behavior.
-            var session = connection.GetOpenSession(); var info = session.Info!;
-            typeof(PhysicalSession).GetField("_info", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(session,
-                new ConnectResult(info.ServerVersion, info.ConnectionId, OceanBaseCompatibilityMode.MySql,
-                    info.Capabilities, info.ServerStatus, info.ObCapabilityFlag, info.SessionVariables));
-        }
-
         [Theory]
         [InlineData(false, false, 10)]
         [InlineData(true, false, 10)]
@@ -189,70 +178,6 @@ namespace OceanBaseConnector.UnitTests
         public async Task SequentialZeroDateReaderKeepsProviderValuesAndExactWriteBack(bool asynchronous, bool binary, byte code)
             => await VerifyZeroDateReader(asynchronous, binary, code, true);
 
-        private static async Task VerifyZeroDateReader(bool asynchronous, bool binary, byte code, bool sequential)
-        {
-            var dateOnly = code == 10; var normal = dateOnly ? "2024-02-29" : "2024-02-29 01:02:03.123456";
-            var partial = dateOnly ? "2024-00-12" : "2024-00-12 01:02:03.123456";
-            var zero = dateOnly ? "0000-00-00" : "0000-00-00 00:00:00.000000";
-            var normalWire = dateOnly ? new byte[] { 4, 232, 7, 2, 29 } : new byte[] { 11, 232, 7, 2, 29, 1, 2, 3, 64, 226, 1, 0 };
-            var partialWire = (byte[])normalWire.Clone(); partialWire[3] = 0; partialWire[4] = 12;
-            var server = Server(async channel =>
-            {
-                if (binary) { await StatementCommand(channel, 22); await Prepared(channel, 109, 0); await StatementCommand(channel, 23); }
-                else await Query(channel, "mixed");
-                await channel.WritePacketAsync(new byte[] { 1 });
-                await channel.WritePacketAsync(ValueColumnPacket(code, scale: dateOnly ? (byte)0 : (byte)6)); await channel.WritePacketAsync(Eof());
-                var texts = new[] { normal, partial, zero };
-                var binaries = new[] { normalWire, partialWire, new byte[] { 0 } };
-                for (var i = 0; i < texts.Length; i++)
-                {
-                    var field = binary ? binaries[i] : WithLength(Encoding.UTF8.GetBytes(texts[i]));
-                    if (binary) { var row = new byte[field.Length + 2]; field.CopyTo(row, 2); field = row; }
-                    await channel.WritePacketAsync(field);
-                }
-                await channel.WritePacketAsync(binary ? new byte[] { 0, 4 } : new byte[] { 251 }); await channel.WritePacketAsync(Eof());
-                if (binary) await StatementCommand(channel, 25);
-                await StatementCommand(channel, 22); await Prepared(channel, 110, 1);
-                var execute = await StatementCommand(channel, 23);
-                Assert.Equal(new byte[] { 0, 1, dateOnly ? (byte)10 : (byte)12, 0, 0 }, execute.AsSpan(10).ToArray());
-                await channel.WritePacketAsync(Ok(1)); await StatementCommand(channel, 25);
-            });
-            using var connection = new OceanBaseConnection(Configuration(server.Port));
-            try
-            {
-                await connection.OpenAsync(); UseInternalMySqlFixture(connection); object zeroValue;
-                using (var command = connection.CreateCommand())
-                {
-                    command.CommandText = "mixed";
-                    if (binary) { if (asynchronous) await command.PrepareAsync(); else command.Prepare(); }
-                    using var reader = asynchronous ? await command.ExecuteReaderAsync(sequential ? CommandBehavior.SequentialAccess : CommandBehavior.Default) : command.ExecuteReader(sequential ? CommandBehavior.SequentialAccess : CommandBehavior.Default);
-                    var providerType = dateOnly ? typeof(OceanBaseDate) : typeof(OceanBaseDateTime);
-                    Assert.Equal(typeof(DateTime), reader.GetFieldType(0)); Assert.Equal(providerType, reader.GetProviderSpecificFieldType(0));
-                    Assert.Equal(providerType, Assert.Single(reader.GetColumnSchema())["ProviderSpecificDataType"]);
-                    Assert.Equal(providerType, reader.GetSchemaTable()!.Rows[0]["ProviderSpecificDataType"]);
-                    Assert.True(asynchronous ? await reader.ReadAsync() : reader.Read()); Assert.IsType<DateTime>(reader.GetValue(0));
-                    Assert.IsType(providerType, reader.GetProviderSpecificValue(0));
-                    Assert.True(asynchronous ? await reader.ReadAsync() : reader.Read()); Assert.False(reader.IsDBNull(0));
-                    Assert.Throws<InvalidCastException>(() => reader.GetValue(0)); Assert.Throws<InvalidCastException>(() => reader.GetDateTime(0));
-                    Assert.IsType(providerType, reader.GetProviderSpecificValue(0));
-                    Assert.True(asynchronous ? await reader.ReadAsync() : reader.Read()); zeroValue = reader.GetProviderSpecificValue(0);
-                    if (dateOnly) Assert.Equal(default(OceanBaseDate), reader.GetFieldValue<OceanBaseDate>(0));
-                    else Assert.Equal(new OceanBaseDateTime(default(OceanBaseDate)), await reader.GetFieldValueAsync<OceanBaseDateTime>(0));
-                    var values = new object[1]; Assert.Equal(1, reader.GetProviderSpecificValues(values)); Assert.Equal(zeroValue, values[0]);
-                    Assert.Throws<InvalidCastException>(() => reader.GetFieldValue<DateTime>(0)); Assert.Throws<InvalidCastException>(() => reader.GetValues(values));
-                    Assert.True(asynchronous ? await reader.ReadAsync() : reader.Read()); Assert.True(reader.IsDBNull(0));
-                    Assert.Equal(DBNull.Value, reader.GetProviderSpecificValue(0)); Assert.Equal(DBNull.Value, reader.GetValue(0));
-                    Assert.Equal(providerType, reader.GetProviderSpecificFieldType(0)); Assert.Equal(typeof(DateTime), reader.GetFieldType(0));
-                    Assert.False(asynchronous ? await reader.ReadAsync() : reader.Read());
-                }
-                using var insert = connection.CreateCommand(); insert.CommandText = "select :t";
-                insert.Parameters.Add(new OceanBaseParameter { ParameterName = "t", Value = zeroValue });
-                Assert.Equal(1, asynchronous ? await insert.ExecuteNonQueryAsync() : insert.ExecuteNonQuery());
-            }
-            finally { connection.Close(); server.Stop(); }
-            await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
-        }
-
         [Fact]
         public void ZeroDateBinaryRangesAndBoundaryDatesStayExact()
         {
@@ -268,5 +193,5 @@ namespace OceanBaseConnector.UnitTests
             Assert.Equal("9999-12-31 23:59:59.999999", maximum.ToString());
             Assert.Equal("0000-00-00 00:00:00", default(OceanBaseDateTime).ToString());
         }
-    }
+}
 }

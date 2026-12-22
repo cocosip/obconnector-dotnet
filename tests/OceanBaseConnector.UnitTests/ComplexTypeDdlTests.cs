@@ -8,9 +8,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_ComplexTypeDdlTests: TextCommandTests {         [Theory]
         [InlineData("CREATE TYPE T AS OBJECT (A NUMBER)", true)]
         [InlineData("/*hint*/ create or replace noneditionable type T as table of raw(8)", true)]
         [InlineData("--line\nALTER /*comment*/ TYPE T ADD ATTRIBUTE A NUMBER", true)]
@@ -224,5 +222,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }

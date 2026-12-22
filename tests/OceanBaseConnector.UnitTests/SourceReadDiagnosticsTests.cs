@@ -70,10 +70,11 @@ namespace OceanBaseConnector.UnitTests
         public void SourceReadsDisabledDoesNotStartTimingWithOnlyProtocolEnabled()
         {
             Assert.Null(DriverDiagnostics.StartSessionIo(OceanBaseCompatibilityMode.MySql));
+            var scope = TestScope.Ensure();
             using var listener = new MeterListener(); var count = 0;
             listener.InstrumentPublished = (instrument, owner) =>
             { if (instrument.Meter.Name == "OceanBaseConnector" && instrument.Name == "oceanbase.client.protocol.io.duration") owner.EnableMeasurementEvents(instrument); };
-            listener.SetMeasurementEventCallback<double>((_, _, _, _) => count++); listener.Start();
+            listener.SetMeasurementEventCallback<double>((_, _, _, _) => { if (TestScope.Is(scope)) count++; }); listener.Start();
             var measurement = DriverDiagnostics.StartSessionIo(OceanBaseCompatibilityMode.MySql)!;
             Assert.False(measurement.SourceReadsEnabled); Assert.Equal(0, measurement.StartSourceRead());
             var protocol = measurement.Start(); Assert.NotEqual(0, protocol);

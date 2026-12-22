@@ -6,9 +6,7 @@ using Xunit;
 
 namespace OceanBaseConnector.UnitTests
 {
-    public sealed partial class TextCommandTests
-    {
-        [Theory]
+    [Trait("Category", "Slow")] public sealed class TextCommandTests_BatchExecutionBarrierTests: TextCommandTests {         [Theory]
         [InlineData(false, "nonquery", "SET time_zone='+05:45'")]
         [InlineData(true, "nonquery", "SET time_zone='+05:45'")]
         [InlineData(false, "scalar", "ALTER TABLE t ADD v INTEGER")]
@@ -220,5 +218,5 @@ namespace OceanBaseConnector.UnitTests
             finally { connection.Close(); server.Stop(); }
             await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
+}
 }
