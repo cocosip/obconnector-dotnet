@@ -72,7 +72,7 @@ by changing the integration skip.
 
 ## Running
 
-1. Opt in: set `OB_REQUIRE_INTEGRATION=1`. Anything else (or unset) skips database tests.
+1. Opt in: set `OB_REQUIRE_INTEGRATION=1`. Without it, `dotnet test` skips the integration project entirely instead of reporting skipped cases.
 2. Provide profiles — the recommended configuration file references .NET User Secrets; the four legacy gate variables remain supported (see below).
 3. Run:
 

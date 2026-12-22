@@ -4,6 +4,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <UserSecretsId>obconnector-dotnet-integration-tests</UserSecretsId>
+    <!-- This suite needs a live database. Keep it out of plain `dotnet test`
+         unless the documented OB_REQUIRE_INTEGRATION=1 opt-in is set. -->
+    <IsTestProject Condition="'$(OB_REQUIRE_INTEGRATION)' != '1'">false</IsTestProject>
   </PropertyGroup>
 
   <ItemGroup>
