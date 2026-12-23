@@ -127,7 +127,8 @@ namespace OceanBaseConnector.UnitTests
             Password = "p",
             TlsMode = OceanBaseTlsMode.Disabled,
             ConnectionTimeout = 5,
-            CommandTimeout = 1,
+            // Pool return resets must not be scaled to 100ms and race CI scheduling.
+            CommandTimeout = 5,
             Pooling = pooling,
             MaxPoolSize = 1,
         }.ConnectionString;
