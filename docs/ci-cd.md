@@ -38,7 +38,11 @@ Two repository-specific job families run in parallel with `build-and-test` and a
 `publish`:
 
 - `unit-tests`: four shards (`text`, `retry`, `endpoint`, `rest`) on both operating systems, so a new
-  test class always lands in `rest`.
+  test class always lands in `rest`. `text` selects `TextCommandTests`, `retry` selects
+  `ConnectRetryTests`, `endpoint` selects `EndpointHealthTests`, and `rest` is the complement
+  (`!TextCommandTests & !ConnectRetryTests & !EndpointHealthTests`) rather than a reset job.
+  Each matrix entry is a separate runner, so a push runs 14 jobs: 2 `build-and-test`, 8
+  `unit-tests` (4 shards × 2 OS) and 4 `consumer-acceptance`;
 - `consumer-acceptance`: four Windows shards, one per representative product asset
   (`netstandard2.0`, `netstandard2.1`, `net10.0`, `shared`).
 

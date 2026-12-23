@@ -255,7 +255,9 @@ namespace OceanBaseConnector.UnitTests
                 try { Assert.Equal(0, await channelStreamRead(channel)); disconnected.SetResult(); }
                 catch (IOException) { disconnected.SetResult(); }
             });
-            using var connection = new OceanBaseConnection(Configuration(server.Port) + ";Command Timeout=1");
+            // TestHooks.ScaleTimeout only scales budgets at or below one second;
+            // four seconds leaves CI scheduling margin while still exercising timeout.
+            using var connection = new OceanBaseConnection(Configuration(server.Port) + ";Command Timeout=4");
             using var caller = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             try
             {

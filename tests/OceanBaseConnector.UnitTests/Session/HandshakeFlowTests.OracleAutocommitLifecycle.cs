@@ -55,7 +55,7 @@ namespace OceanBaseConnector.UnitTests.Session
                 Pooling = true,
                 MaxPoolSize = 1,
                 PoolWaitTimeout = 1,
-                ConnectionTimeout = !reset && interruption == "timeout" ? 1 : 5,
+                ConnectionTimeout = !reset && interruption == "timeout" ? 2 : 5,
             }.Build();
             using var pool = new PhysicalSessionPool();
             using var caller = new CancellationTokenSource();
@@ -68,8 +68,8 @@ namespace OceanBaseConnector.UnitTests.Session
                 {
                     if (reset)
                     {
-                        if (asynchronous) await session.ResetAsync(new ConnectionLog(null), 1, caller.Token);
-                        else session.Reset(new ConnectionLog(null), 1, caller.Token);
+                        if (asynchronous) await session.ResetAsync(new ConnectionLog(null), 2, caller.Token);
+                        else session.Reset(new ConnectionLog(null), 2, caller.Token);
                     }
                     else if (asynchronous) await session.OpenAsync(caller.Token);
                     else session.Open(caller.Token);

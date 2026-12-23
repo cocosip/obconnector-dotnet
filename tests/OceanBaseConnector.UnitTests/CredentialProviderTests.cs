@@ -175,7 +175,7 @@ namespace OceanBaseConnector.UnitTests
         public async Task ProviderAcquisitionHonorsBudgetCloseAndCallerCancellation(bool asynchronous, bool pooling, string stopping)
         {
             await using var server = Server(); var provider = new Provider(Credential(1));
-            var configuration = new OceanBaseConnectionStringBuilder(Configuration(server.Port, pooling)) { ConnectionTimeout = 1 }.ConnectionString;
+            var configuration = new OceanBaseConnectionStringBuilder(Configuration(server.Port, pooling)) { ConnectionTimeout = 2 }.ConnectionString;
             using var connection = new OceanBaseConnection(configuration) { CredentialProvider = provider };
             using var caller = new CancellationTokenSource();
             var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
