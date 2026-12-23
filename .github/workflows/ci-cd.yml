@@ -1,13 +1,14 @@
 name: CI/CD Pipeline
 
-# Shared CI/CD conventions with Locus:
-#   push to the default branch (master) / PR to master: build + test
-#   push a version tag (v0.2.0 or 0.2.0): build + test + pack + publish to NuGet
-# Other branches do not trigger any jobs.
+# Shared conventions with the sibling connectors (kbconnector-dotnet, opengauss-connector-dotnet):
+#   push master / pull request -> master : restore, build, offline tests
+#   push master                          : the above plus pack and verify the packages (Windows)
+#   push a version tag (v0.2.0 or 0.2.0): the above plus publish to NuGet and create the GitHub Release
+#   workflow_dispatch                    : restore, build, offline tests; never packages or publishes
+#   other branches / non-version tags    : nothing
 #
-# The single source of the version is <Version> in Directory.Build.props;
-# eng/New-ReleaseNotes.ps1 verifies that the tag matches the version and points
-# at HEAD before the build, so the package version cannot drift from the tag.
+# The single source of the version is <Version> in Directory.Build.props; eng/New-ReleaseNotes.ps1
+# validates the tag against it and writes artifacts/packages/RELEASE_NOTES.md.
 on:
   push:
     branches:
@@ -23,8 +24,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   CI: true
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
   NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
 
 jobs:
@@ -34,6 +41,7 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     outputs:
       version: ${{ steps.version.outputs.version }}
       release: ${{ steps.version.outputs.release }}
@@ -46,40 +54,26 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Check release notes generation
-        shell: pwsh
-        run: ./eng/Test-ReleaseNotes.ps1
-
       - name: Resolve version
         id: version
         shell: pwsh
-        run: |
-          [xml]$properties = Get-Content -LiteralPath Directory.Build.props -Raw
-          $version = [string]$properties.Project.PropertyGroup.Version
-          if ([string]::IsNullOrWhiteSpace($version)) { throw 'Directory.Build.props does not define <Version>.' }
-          if ($env:GITHUB_REF.StartsWith('refs/tags/')) { 'release=true' >> $env:GITHUB_OUTPUT } else { 'release=false' >> $env:GITHUB_OUTPUT }
-          "version=$version" >> $env:GITHUB_OUTPUT
-          Write-Host "Version: $version"
+        run: ./eng/Resolve-Version.ps1
 
-      - name: Validate release tag and generate version update notes
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Validate release tag and generate release notes
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: ./eng/New-ReleaseNotes.ps1 -Tag $env:RELEASE_TAG
 
-      - name: Setup .NET 11 SDK
+      - name: Check release tooling
+        shell: pwsh
+        run: ./eng/Test-ReleaseNotes.ps1
+
+      - name: Setup .NET 10 SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 11.0.x
-          dotnet-quality: preview
-
-      - name: Verify .NET 10 runtime
-        shell: pwsh
-        run: |
-          if (-not (dotnet --list-runtimes | Select-String 'Microsoft\.NETCore\.App 10\.')) {
-            throw '.NET 10 runtime is required to run the net10.0 test targets.'
-          }
+          dotnet-version: 10.0.x
 
       - name: Setup package-consumer runtimes (Windows)
         if: runner.os == 'Windows'
@@ -100,9 +94,9 @@ jobs:
       - name: Restore
         run: dotnet restore OceanBaseConnector.slnx
 
-      # Only the Windows package-build leg needs every product asset; it also
-      # produces the packages Verify-Packages consumes. Other legs compile the
-      # runtime used by the DI gate. Unit test shards build their own assets.
+      # Only the Windows package-build leg needs every product asset; it also produces
+      # the packages Verify-Packages consumes. Other legs compile the runtime used by
+      # the DI gate. Unit test shards build their own assets.
       - name: Build all package assets
         if: env.PACKAGE_BUILD == 'true' && runner.os == 'Windows'
         run: dotnet build OceanBaseConnector.slnx -c Release --no-restore
@@ -116,19 +110,19 @@ jobs:
           dotnet test tests/OceanBaseConnector.DependencyInjection.Tests/OceanBaseConnector.DependencyInjection.Tests.csproj
           -c Release --no-restore --no-build
           --logger "trx;LogFileName=di-tests.trx"
-          --results-directory TestResults/logs
+          --results-directory artifacts/test-results
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ matrix.os }}
-          path: TestResults/logs/**/*.trx
+          path: artifacts/test-results/**/*.trx
           if-no-files-found: ignore
           retention-days: 7
 
       # Pack from the Release output produced above (--no-build --no-restore).
-      - name: Pack main/master or tag
+      - name: Pack master/tag
         if: env.PACKAGE_BUILD == 'true' && runner.os == 'Windows'
         shell: pwsh
         env:
@@ -139,21 +133,38 @@ jobs:
             $releaseNotes = @("-p:PackageReleaseNotes=https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$env:RELEASE_TAG")
           }
           foreach ($project in @('OceanBaseConnector', 'OceanBaseConnector.DependencyInjection')) {
-            dotnet pack "src/$project/$project.csproj" -c Release --no-build --no-restore -o TestResults/packages @releaseNotes
+            dotnet pack "src/$project/$project.csproj" -c Release --no-build --no-restore -o artifacts/packages @releaseNotes
             if ($LASTEXITCODE -ne 0) { throw "Packing $project failed." }
           }
 
-      - name: Verify actual package consumers (Windows)
+      - name: Verify packages (Windows)
         if: env.PACKAGE_BUILD == 'true' && runner.os == 'Windows'
         shell: pwsh
-        run: ./eng/Verify-Packages.ps1 -PackageDirectory TestResults/packages
+        run: ./eng/Verify-Packages.ps1 -PackageDirectory artifacts/packages
+
+      - name: Verify package versions against the configuration
+        if: env.PACKAGE_BUILD == 'true' && runner.os == 'Windows'
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./eng/Assert-PackageVersions.ps1 -PackageDirectory artifacts/packages -Version $env:VERSION
+
+      - name: Stage package version checker
+        if: env.PACKAGE_BUILD == 'true' && runner.os == 'Windows'
+        shell: pwsh
+        run: Copy-Item -LiteralPath eng/Assert-PackageVersions.ps1, eng/release.json -Destination artifacts/packages
 
       - name: Upload verified packages and release notes
         if: env.PACKAGE_BUILD == 'true' && runner.os == 'Windows'
         uses: actions/upload-artifact@v7
         with:
           name: nuget-packages
-          path: TestResults/packages/
+          path: |
+            artifacts/packages/*.nupkg
+            artifacts/packages/*.snupkg
+            artifacts/packages/RELEASE_NOTES.md
+            artifacts/packages/Assert-PackageVersions.ps1
+            artifacts/packages/release.json
           if-no-files-found: error
           retention-days: 30
 
@@ -169,23 +180,16 @@ jobs:
         os: [windows-latest, ubuntu-latest]
         shard: [text, retry, endpoint, rest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Setup .NET 11 SDK
+      - name: Setup .NET 10 SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 11.0.x
-          dotnet-quality: preview
-
-      - name: Verify .NET 10 runtime
-        shell: pwsh
-        run: |
-          if (-not (dotnet --list-runtimes | Select-String 'Microsoft\.NETCore\.App 10\.')) {
-            throw '.NET 10 runtime is required to run the net10.0 test targets.'
-          }
+          dotnet-version: 10.0.x
 
       - name: Setup package-consumer runtimes (Windows)
         if: runner.os == 'Windows'
@@ -232,7 +236,7 @@ jobs:
             -p:RunSlowTests=true `
             --filter $filters['${{ matrix.shard }}'] `
             --logger "trx;LogFileName=unit-${{ matrix.shard }}.trx" `
-            --results-directory TestResults/logs
+            --results-directory artifacts/test-results
           if ($LASTEXITCODE -ne 0) { throw "Unit tests failed for shard ${{ matrix.shard }}." }
 
       - name: Upload test results
@@ -240,7 +244,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: unit-test-results-${{ matrix.os }}-${{ matrix.shard }}
-          path: TestResults/logs/**/*.trx
+          path: artifacts/test-results/**/*.trx
           if-no-files-found: ignore
           retention-days: 7
 
@@ -265,23 +269,16 @@ jobs:
           - shard: shared
             filter: 'DisplayName!~netstandard2.0&DisplayName!~netstandard2.1&DisplayName!~net10.0'
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Setup .NET 11 SDK
+      - name: Setup .NET 10 SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 11.0.x
-          dotnet-quality: preview
-
-      - name: Verify .NET 10 runtime
-        shell: pwsh
-        run: |
-          if (-not (dotnet --list-runtimes | Select-String 'Microsoft\.NETCore\.App 10\.')) {
-            throw '.NET 10 runtime is required to run the net10.0 test targets.'
-          }
+          dotnet-version: 10.0.x
 
       - name: Setup package-consumer runtimes (Windows)
         uses: actions/setup-dotnet@v6
@@ -312,37 +309,43 @@ jobs:
           -p:RunSlowTests=true
           --filter "${{ matrix.filter }}"
           --logger "trx;LogFileName=consumer-${{ matrix.shard }}.trx"
-          --results-directory TestResults/logs
+          --results-directory artifacts/test-results
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: consumer-test-results-${{ matrix.shard }}
-          path: TestResults/logs/**/*.trx
+          path: artifacts/test-results/**/*.trx
           if-no-files-found: ignore
           retention-days: 7
 
   # Publishing only consumes build artifacts: no source checkout, restore or build.
   publish:
     needs: [build-and-test, unit-tests, consumer-acceptance]
-    if: needs.build-and-test.outputs.release == 'true' && needs.unit-tests.result == 'success' && needs.consumer-acceptance.result == 'success'
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && needs.build-and-test.outputs.release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
       id-token: write # required by NuGet trusted publishing (GitHub OIDC token)
     steps:
-      - name: Setup .NET 11 SDK
+      - name: Setup .NET 10 SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 11.0.x
-          dotnet-quality: preview
+          dotnet-version: 10.0.x
 
       - name: Download verified packages and release notes
         uses: actions/download-artifact@v8
         with:
           name: nuget-packages
-          path: TestResults/packages
+          path: artifacts/packages
+
+      - name: Validate downloaded package versions against the tag and configuration
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.build-and-test.outputs.version }}
+        run: ./artifacts/packages/Assert-PackageVersions.ps1 -PackageDirectory artifacts/packages -Version $env:VERSION -Tag $env:GITHUB_REF_NAME
 
       # Trusted publishing: exchange this workflow's GitHub OIDC token for a
       # one-hour nuget.org API key. Requires a nuget.org trusted publishing
@@ -351,22 +354,21 @@ jobs:
         id: login
         uses: NuGet/login@v1
         with:
-          user: virtual # nuget.org profile name (not email); public, so no secret is needed
+          user: ${{ vars.NUGET_USER || 'virtual' }}
 
       - name: Publish packages to NuGet
         shell: bash
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
-          VERSION: ${{ needs.build-and-test.outputs.version }}
         run: |
-          packages=(
-            "TestResults/packages/OceanBaseConnector.$VERSION.nupkg"
-            "TestResults/packages/OceanBaseConnector.DependencyInjection.$VERSION.nupkg"
-          )
-          test -s TestResults/packages/RELEASE_NOTES.md
-          for package in "${packages[@]}"; do
-            test -s "$package"
-          done
+          set -euo pipefail
+          shopt -s nullglob
+          packages=(artifacts/packages/*.nupkg)
+          test -s artifacts/packages/RELEASE_NOTES.md
+          if [ ${#packages[@]} -eq 0 ]; then
+            echo "No packages were downloaded." >&2
+            exit 1
+          fi
           for package in "${packages[@]}"; do
             dotnet nuget push "$package" \
               --api-key "$NUGET_API_KEY" \
@@ -374,18 +376,21 @@ jobs:
               --skip-duplicate
           done
 
-      - name: Create GitHub Release with version update notes
+      - name: Create the GitHub release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.build-and-test.outputs.version }}
         run: |
+          set -euo pipefail
           flags=()
           if [[ "$VERSION" == *-* ]]; then
             flags+=(--prerelease --latest=false)
           fi
+          shopt -s nullglob
+          assets=(artifacts/packages/*.nupkg artifacts/packages/*.snupkg)
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "OceanBaseConnector $VERSION" \
-            --notes-file TestResults/packages/RELEASE_NOTES.md \
-            "${flags[@]}" TestResults/packages/*.nupkg TestResults/packages/RELEASE_NOTES.md
+            --notes-file artifacts/packages/RELEASE_NOTES.md \
+            "${flags[@]}" "${assets[@]}"

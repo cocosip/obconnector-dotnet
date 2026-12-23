@@ -27,6 +27,7 @@ implementation limits and evidence live in the maintained documents below.
 
 | Document | Purpose |
 | --- | --- |
+| [CI/CD and releases](ci-cd.md) | Workflow triggers, jobs, release notes generation, package verification and publishing |
 | [0.5.0 release and migration notes](release-notes/0.5.0.md) | Connection-string and enum changes, upgrade steps and validation scope. |
 | [Feature and capability matrix](obconnector-dotnet-progress.md) | What the SDK must provide, MySQL/Oracle differences, option/type/direction boundaries and current implementation. |
 | [Missing-feature and verification matrix](obconnector-dotnet-completeness.md) | Missing implementation, limited subsets, candidates, unverified areas, server-permission blockers (G01-G15, E01-E15) and exclusions. |

@@ -1,6 +1,6 @@
 # Database acceptance console
 
-Runs database tests through the driver's public APIs. Targets `net10.0` and requires a .NET 10 runtime; any SDK that can target `net10.0` can build it (the .NET 11 SDK is supported). Use a dedicated test database or tenant. Recorded results are in [Compatibility](../../docs/compatibility.md).
+Runs database tests through the driver's public APIs. Targets `net10.0` and requires a .NET 10 runtime; any SDK that can target `net10.0` can build it (CI uses the .NET 10 SDK line). Use a dedicated test database or tenant. Recorded results are in [Compatibility](../../docs/compatibility.md).
 
 ## Run
 

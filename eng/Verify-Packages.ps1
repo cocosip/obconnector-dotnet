@@ -150,7 +150,7 @@ foreach ($id in $packages) {
 }
 
 # A new cache prevents an older, same-version local package from satisfying this run.
-$run = Join-Path $repository ('TestResults/package-validation/' + [Guid]::NewGuid().ToString('N'))
+$run = Join-Path $repository ('artifacts/package-validation/' + [Guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $run
 $utf8 = [Text.UTF8Encoding]::new($false)
 function Write-ConsumerFile([string]$name, [string]$content) {

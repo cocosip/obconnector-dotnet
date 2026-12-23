@@ -1,0 +1,17 @@
+{
+  "product": "OceanBaseConnector",
+  "repository": "https://github.com/cocosip/obconnector-dotnet",
+  "packages": [
+    "OceanBaseConnector",
+    "OceanBaseConnector.DependencyInjection"
+  ],
+  "license": "MIT",
+  "icon": "oceanbase.png",
+  "documents": [
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "footer": [
+    "See [compatibility and known limitations]({repo}/blob/{tag}/docs/compatibility.md)."
+  ]
+}
