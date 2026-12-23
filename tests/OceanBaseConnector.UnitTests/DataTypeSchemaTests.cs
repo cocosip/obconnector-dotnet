@@ -53,7 +53,7 @@ namespace OceanBaseConnector.UnitTests
                 Assert.Equal("1 <= precision <= 28 AND 0 <= scale <= precision", narrow["ResultTypeCondition"]);
                 Assert.Equal("precision unknown OR precision > 28 OR scale < 0 OR scale > precision", wide["ResultTypeCondition"]);
                 var text = DataTypeRow(table, mysql ? "VARCHAR" : "VARCHAR2", typeof(string));
-                Assert.Contains("UTF-8", (string)text["RequiredFeatures"]); Assert.Equal(DBNull.Value, text["ColumnSize"]);
+                Assert.Equal("Supported result collation", text["RequiredFeatures"]); Assert.Equal(DBNull.Value, text["ColumnSize"]);
                 Assert.Equal(DBNull.Value, text["IsCaseSensitive"]); Assert.Equal(DBNull.Value, text["IsSearchable"]);
                 var names = table.Rows.Cast<DataRow>().Select(row => (string)row["TypeName"]).ToArray();
                 if (mysql)

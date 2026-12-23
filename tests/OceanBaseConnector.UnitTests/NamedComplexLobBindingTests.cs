@@ -48,6 +48,45 @@ public sealed class NamedComplexLobBindingTests
     }
 
     [Fact]
+    public void RewritesMixedLocatorAndContentMembersWithContentParameters()
+    {
+        var type = TypeWithMixedLobMembers();
+        var lob = (OceanBaseLob)FormatterServices.GetUninitializedObject(typeof(OceanBaseLob));
+        var bytes = new byte[] { 1, 2, 3 };
+        const string text = "content";
+        var value = new OceanBaseComplexValue(type, new object?[] { lob, bytes, text, 7 });
+        var parameter = new OceanBaseParameter { ParameterName = "p", ComplexType = type, Value = value };
+
+        var plan = NamedComplexLobBinding.Rewrite("BEGIN consume(:p); END;", new[] { parameter });
+
+        Assert.Equal("BEGIN consume(\"OWNER\".\"MIXED\"(?,?,?,?)); END;", plan.CommandText);
+        Assert.Equal(4, plan.Parameters.Length);
+        Assert.Same(lob, plan.Parameters[0].Value);
+        Assert.Equal(OceanBaseDbType.Blob, plan.Parameters[0].OceanBaseDbType);
+        Assert.Equal(bytes, Assert.IsType<byte[]>(plan.Parameters[1].Value));
+        Assert.Equal(DbType.Binary, plan.Parameters[1].DbType);
+        Assert.Equal(text, plan.Parameters[2].Value);
+        Assert.Equal(DbType.String, plan.Parameters[2].DbType);
+        Assert.Equal("7", Assert.IsType<OceanBaseDecimal>(plan.Parameters[3].Value).ToString());
+    }
+
+    [Fact]
+    public void MixedLocatorAndEmptyContentMembersUseEmptyLobExpressions()
+    {
+        var type = TypeWithMixedLobMembers();
+        var lob = (OceanBaseLob)FormatterServices.GetUninitializedObject(typeof(OceanBaseLob));
+        var value = new OceanBaseComplexValue(type, new object?[] { lob, Array.Empty<byte>(), "", 7 });
+        var parameter = new OceanBaseParameter { ParameterName = "p", ComplexType = type, Value = value };
+
+        var plan = NamedComplexLobBinding.Rewrite("BEGIN consume(:p); END;", new[] { parameter });
+
+        Assert.Equal("BEGIN consume(\"OWNER\".\"MIXED\"(?,EMPTY_BLOB(),EMPTY_CLOB(),?)); END;", plan.CommandText);
+        Assert.Equal(2, plan.Parameters.Length);
+        Assert.Same(lob, plan.Parameters[0].Value);
+        Assert.Equal("7", Assert.IsType<OceanBaseDecimal>(plan.Parameters[1].Value).ToString());
+    }
+
+    [Fact]
     public void QuotesTypeNamesAndExpandsRepeatedPlaceholders()
     {
         var type = new OceanBaseComplexType(null, "SC\"HEMA", "T\"HING", false,
@@ -147,6 +186,13 @@ public sealed class NamedComplexLobBindingTests
     private static OceanBaseComplexType TypeWithBlobMember(string name = "THING")
         => new OceanBaseComplexType(null, "OWNER", name, false,
             new[] { new OceanBaseComplexMember("A", null, "BLOB", null, new Internal.Values.ComplexType(210)),
+                new OceanBaseComplexMember("N", null, "NUMBER", null, new Internal.Values.ComplexType(0)) });
+
+    private static OceanBaseComplexType TypeWithMixedLobMembers()
+        => new OceanBaseComplexType(null, "OWNER", "MIXED", false,
+            new[] { new OceanBaseComplexMember("A", null, "BLOB", null, new Internal.Values.ComplexType(210)),
+                new OceanBaseComplexMember("B", null, "BLOB", null, new Internal.Values.ComplexType(210)),
+                new OceanBaseComplexMember("C", null, "CLOB", null, new Internal.Values.ComplexType(211)),
                 new OceanBaseComplexMember("N", null, "NUMBER", null, new Internal.Values.ComplexType(0)) });
 }
 

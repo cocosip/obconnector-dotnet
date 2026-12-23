@@ -162,9 +162,7 @@ inherit the selected client encoding. The complete WriteText input is checked fo
 before its first write chunk, using bounded chunks for encoding checks; a rejected suffix leaves
 the locator and handle usable. Later
 server/network failures can still leave a completed prefix, as documented by the LOB mutation API.
-Named complex CLOB input is a separate content protocol: it uses strict UTF-8 because the schema
-member LONG_BLOB parser does not convert client bytes. This also applies to nested named elements;
-BLOB members remain raw byte arrays. Anonymous scalar CLOB arrays bind locator handles instead.
+Named complex CLOB input using the raw LONG_BLOB content wire is a separate content protocol: it uses strict UTF-8 because the schema member LONG_BLOB parser does not convert client bytes. This also applies to nested named elements; BLOB members remain raw byte arrays. Anonymous scalar CLOB arrays bind locator handles instead. When a named value containing locators is expanded into constructors, content CLOB siblings bind as ordinary string parameters and follow the selected client encoding instead.
 Scalar and anonymous-array CLOB locator parameters encode inline UTF-8 content into the selected
 strict client charset in a sending copy. V1 uses this conversion; V2 enables it at authenticated
 OceanBase product version4.4.1 or later, following the newer server inrow conversion path.
@@ -173,7 +171,7 @@ Only payload bytes and declared byte sizes change. Original handles, UTF-8 reade
 identity/rowkey/extensions, BLOBs and external locators without inline content remain unchanged.
 When inline conversion runs, invalid UTF-8 or unrepresentable input rejects before target SQL;
 local conversion rejection also preserves handles used by write/trim/free operations. Opaque
-default/legacy paths retain their existing validation behavior. Named CLOB content still uses
+default/legacy paths retain their existing validation behavior. Named CLOB content using the raw content wire still uses
 strict UTF-8, independently of this locator parameter conversion.
 
 CLOB reads retain the existing

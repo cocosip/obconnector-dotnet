@@ -54,7 +54,7 @@ namespace OceanBaseConnector
             {
                 var row = TypeRow(name, provider, binary ? typeof(byte[]) : typeof(string), longValue ? name : name + "({0})", longValue ? null : "length");
                 row["IsFixedLength"] = fixedLength; row["IsLong"] = longValue;
-                if (!binary) row["RequiredFeatures"] = "Supported UTF-8 result collation";
+                if (!binary) row["RequiredFeatures"] = "Supported result collation";
                 if (!binary || mysql)
                 {
                     row["IsLiteralSupported"] = true; row["LiteralPrefix"] = binary ? "X'" : provider == OceanBaseDbType.NChar || provider == OceanBaseDbType.NVarchar2 ? "N'" : "'"; row["LiteralSuffix"] = "'";

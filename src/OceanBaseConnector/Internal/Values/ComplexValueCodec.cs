@@ -77,6 +77,7 @@ namespace OceanBaseConnector.Internal.Values
         internal static void WriteParameter(BinaryWriter writer, ComplexType type, object?[] values, OceanBaseCompatibilityMode mode, NationalCharacterSet? national = null, bool validateOnly = false, Encoding? clientEncoding = null, bool lobLocators = false, bool allowNamedLobLocators = false)
         {
             ValidateRoot(type, mode); var budget = MaximumMembers;
+            if (type.HasCursorMembers) throw new NotSupportedException("Complex cursor members are result-only and cannot be used as input values.");
             Write(writer, type, values, 0, ref budget, national, validateOnly, clientEncoding ?? ResultColumn.Utf8, lobLocators, allowNamedLobLocators);
         }
 

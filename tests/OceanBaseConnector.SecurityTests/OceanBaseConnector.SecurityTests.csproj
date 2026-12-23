@@ -22,11 +22,13 @@
     <Compile Include="../OceanBaseConnector.UnitTests/TestInfrastructure/PoolConfigurationFixture.cs" Link="TestInfrastructure/PoolConfigurationFixture.cs" />
     <Compile Include="../OceanBaseConnector.UnitTests/TestInfrastructure/ServerIdentity.cs" Link="TestInfrastructure/ServerIdentity.cs" />
     <Compile Include="../OceanBaseConnector.UnitTests/TestInfrastructure/Loopback.cs" Link="TestInfrastructure/Loopback.cs" />
+    <Compile Include="../OceanBaseConnector.UnitTests/TestInfrastructure/FastRefused.cs" Link="TestInfrastructure/FastRefused.cs" />
     <Compile Include="../OceanBaseConnector.UnitTests/ProtocolFixture.cs" Link="TestInfrastructure/ProtocolFixture.cs" />
     <Compile Include="../OceanBaseConnector.UnitTests/TestInfrastructure/MutualTlsServer.cs" Link="TestInfrastructure/MutualTlsServer.cs" />
     <Compile Include="../OceanBaseConnector.UnitTests/TestInfrastructure/CompressionServer.cs" Link="TestInfrastructure/CompressionServer.cs" />
     <Compile Include="../OceanBaseConnector.UnitTests/TestInfrastructure/CredentialServer.cs" Link="TestInfrastructure/CredentialServer.cs" />
     <Compile Include="../OceanBaseConnector.UnitTests/Transport/TestCertificateFactory.cs" Link="TestInfrastructure/TestCertificateFactory.cs" />
+    <Compile Include="../OceanBaseConnector.UnitTests/TestInfrastructure/TestScope.cs" Link="TestInfrastructure/TestScope.cs" />
     <Compile Include="../OceanBaseConnector.ConsumerTests/RepositoryLocator.cs" Link="Infrastructure/RepositoryLocator.cs" />
     <Compile Include="../OceanBaseConnector.ConsumerTests/ConsumerTargetMatrix.cs" Link="Infrastructure/ConsumerTargetMatrix.cs" />
     <Compile Include="../OceanBaseConnector.ConsumerTests/SessionTimeZoneFixture.cs" Link="Infrastructure/SessionTimeZoneFixture.cs" />

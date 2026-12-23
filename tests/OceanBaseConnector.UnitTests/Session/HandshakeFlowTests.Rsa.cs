@@ -144,6 +144,46 @@ namespace OceanBaseConnector.UnitTests.Session
         }
 
         [Theory]
+        [InlineData("pässwörd")]
+        [InlineData("密码🙂")]
+        public void ClearPasswordVerifyFullUsesStrictUtf8AndOneTerminator(string password)
+        {
+            var builder = new OceanBaseConnectionStringBuilder
+            {
+                Server = "host", UserId = "u", Password = password, TlsMode = OceanBaseTlsMode.VerifyFull,
+            };
+            var conversation = new AuthenticationConversation(builder.Build(), "mysql_clear_password", SeedBytes(SeedHex));
+
+            Assert.Equal(Encoding.UTF8.GetBytes(password + "\0"), conversation.InitialResponse);
+        }
+
+        [Fact]
+        public void ClearPasswordVerifyFullRejectsEmbeddedNulBeforeResponse()
+        {
+            AssertClearPasswordRejected("hidden-secret\0tail");
+        }
+
+        [Fact]
+        public void ClearPasswordVerifyFullRejectsInvalidUtf16BeforeResponse()
+        {
+            AssertClearPasswordRejected("hidden-secret" + (char)0xD800 + "tail");
+        }
+
+        private static void AssertClearPasswordRejected(string password)
+        {
+            var builder = new OceanBaseConnectionStringBuilder
+            {
+                Server = "host", UserId = "u", TlsMode = OceanBaseTlsMode.VerifyFull,
+            };
+            var options = builder.Build().WithCredential(new OceanBaseCredential("u", password, 1));
+            var error = Assert.Throws<OceanBaseException>(
+                () => new AuthenticationConversation(options, "mysql_clear_password", SeedBytes(SeedHex)));
+
+            Assert.DoesNotContain("hidden-secret", error.ToString(), StringComparison.Ordinal);
+            Assert.Null(error.InnerException);
+        }
+
+        [Theory]
         [InlineData("sha256_password")]
         [InlineData("caching_sha2_password")]
         public void RsaInvalidPinNeverFallsBackToKeyRetrieval(string plugin)

@@ -51,7 +51,7 @@ The 4.4.2.2 recheck used single-node direct MySQL and Oracle profiles. The serve
 
 | Item | Current confirmation | Reason not developed for now |
 | --- | --- | --- |
-| TLS/mTLS/enterprise CA/revocation/rotation | TLS 1.3 and JDBC SQL passed in both modes. The .NET handshake stopped in local Windows Schannel | .NET TLS, verified identity, mTLS and certificate lifecycle acceptance remain open |
+| TLS/mTLS/enterprise CA/revocation/rotation | TLS 1.3 and JDBC SQL passed. Direct .NET TLS Mode=Required fresh connections, reconnects and pooling passed after 0.5.1 disables resumption on `net8.0+`; the resumed session-id path previously hit server OpenSSL `session id context uninitialized` | Real VerifyFull trusted chain/hostname identity, mTLS, revocation, rotation and `netstandard` asset TLS behavior remain open |
 | OB20/trace/standard compression | Both direct modes negotiated `Layer=mysql` with OB20/trace or standard compression requested | Server negotiation and bidirectional frames are missing, so local frame fixtures cannot replace deployment capability; compressed OB20 remains an exclusion |
 | OBProxy/ODP/multi-node/OCP/TNS | No real proxy or discovery-service profile | A single-upstream relay cannot prove HA, backend reset, migration, or discovery service |
 | Non-native authentication/KDC/credential rotation | Only direct connection with native accounts is currently configured | There are no plugin/KDC positive or negative endpoints; Java plugin registration does not equal OceanBase support |
@@ -108,7 +108,7 @@ certainly not all pending development tasks.
 
 | ID | Capability/mode | Recorded fact | Evidence needed to close |
 | --- | --- | --- | --- |
-| E01 | TLS/mTLS/authentication, both modes | TLS 1.3 and JDBC SQL passed. Local .NET Schannel failed with `SEC_E_NO_CREDENTIALS` | Run .NET with a working TLS provider. Verify certificate trust, mTLS, revocation and rotation separately, and keep non-native authentication pending its own endpoint |
+| E01 | TLS/mTLS/authentication, both modes | TLS 1.3 and JDBC SQL passed. Direct .NET TLS Mode=Required fresh connections, reconnects and pooling passed after 0.5.1 disables TLS resumption on `net8.0+`; before that, reconnect failed in server OpenSSL with `session id context uninitialized` | Verify real VerifyFull certificate trust/hostname, mTLS, revocation and rotation separately, keep `netstandard` asset TLS behavior open, and keep non-native authentication pending its own endpoint |
 | E02 | Oracle SJIS/Big5 | Initialization fails; official Java reproduces 900 as well | Confirm the version/server issue or have a new deployment pass; the case must not be deleted or turned into an unconditional skip |
 | E03 | Oracle nested-table column | Creating the type can succeed, creating the column returns 600/0A000, reproduced in Java | Distinguish PL collection/object types from persistent columns, and re-verify after support in the target version is obtained |
 | E04 | Oracle SELECT CURSOR column | The current scalar/multi-row column shapes return 902/1002 at execute/FETCH respectively, reproduced in Java as well; the actual text value does not match the existing four-byte parsing | The current shapes are skipped as a server limitation; handle them again only after a new, exact readable shape/wire is obtained, and neither metadata nor PL OUT can cover it |

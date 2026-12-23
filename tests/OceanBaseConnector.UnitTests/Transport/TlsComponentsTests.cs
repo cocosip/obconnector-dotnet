@@ -58,6 +58,22 @@ namespace OceanBaseConnector.UnitTests.Transport
             Assert.Throws<ArgumentNullException>(() => TlsUpgrade.ResolveTargetHost("host", null!));
         }
 
+#if NET8_0_OR_GREATER
+        [Fact]
+        public void ClientAuthenticationOptionsDisableTlsResumption()
+        {
+            var certificates = new X509CertificateCollection();
+
+            var options = TlsUpgrade.CreateAuthenticationOptions("ob.example", certificates, checkCertificateRevocation: true);
+
+            Assert.Equal("ob.example", options.TargetHost);
+            Assert.Equal(System.Security.Authentication.SslProtocols.None, options.EnabledSslProtocols);
+            Assert.Same(certificates, options.ClientCertificates);
+            Assert.Equal(X509RevocationMode.Online, options.CertificateRevocationCheckMode);
+            Assert.False(options.AllowTlsResume);
+        }
+#endif
+
         [Fact]
         public async Task ConnectAsyncSucceedsAgainstListener()
         {

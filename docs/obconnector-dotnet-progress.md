@@ -1,6 +1,6 @@
 # SDK feature, capability, and support-boundary matrix
 
-Updated: 2026-12-17. This document is the single entry point for the current feature scope.
+Updated: 2026-12-23. This document is the single entry point for the current feature scope.
 [Scope decisions](obconnector-dotnet-missing-features-roadmap.md#scope-decisions) pin the official documentation and Java version and explain the O/J numbering;
 the [gap matrix](obconnector-dotnet-completeness.md) lists development and acceptance gaps,
 the [acceptance criteria](acceptance-criteria.md) define the completion conditions, and [compatibility](compatibility.md) keeps the environment blockers.
@@ -35,7 +35,7 @@ Java classes/methods are implementation references only; corresponding ADO.NET b
 | C02 Sync/async Open/Close, factory | Core | Implemented | Implemented | OceanBaseConnection, OceanBaseProviderFactory | J2; connection group/consumer |
 | C03 Modern DataSource/DI | Optional ADO.NET adaptation | Implemented | Implemented | OceanBaseDataSource/Builder, DependencyInjection | net8/9/10 assets only; not a new server capability |
 | C04 ChangeDatabase | Core difference | Implemented; requires privileges on the target database | Explicitly rejected; schema switching is not simulated | OceanBaseConnection.Database | The direct-connect alternateDatabase case stays skipped as unconfigured |
-| C05 TLS validation/hostname/revocation | Core security, deployment optional | VerifyFull by default | VerifyFull by default | Internal/Transport/TlsUpgrade, TlsHandshakeFlow | O7/J12. The new direct endpoint negotiates TLS 1.3 and JDBC SQL works in both modes. Local Windows Schannel blocked .NET acceptance. See [TLS evidence](compatibility.md#oceanbase-4422-single-node-recheck) |
+| C05 TLS validation/hostname/revocation | Core security, deployment optional | VerifyFull by default | VerifyFull by default | Internal/Transport/TlsUpgrade, TlsHandshakeFlow | O7/J12. Direct 4.4.2.2 negotiates TLS 1.3 and JDBC SQL works in both modes. On 2026-12-23, first .NET Required handshake succeeded but reconnect hit server OpenSSL `ssl_get_prev_session: session id context uninitialized`; 0.5.1 disables client TLS resumption on `net8.0+` and live Required open/close/reopen, pooling and 72 complex-LOB cases then passed. Real VerifyFull trust-chain/mTLS/revocation/rotation remain open. See [TLS evidence](compatibility.md#oceanbase-4422-single-node-recheck) |
 | C06 Client certificate/mTLS | Optional | Implemented | Implemented | OceanBaseConnection.ClientCertificate, TlsUpgrade | mTLS and client-certificate policy remain unverified on the direct endpoint |
 | C07 native password | Core | Implemented | Implemented, shared authentication protocol | AuthenticationConversation, NativePassword | J9; direct connection covers only configured accounts, not the whole authentication matrix |
 | C08 SHA256/caching-SHA2/old/clear/Ed25519/PAM/GSSAPI | Conditional interoperability branch | Implemented; server support is not promised for all | Same as left | AuthenticationConversation, GssapiAuthentication | Only native accounts connect directly, with no plugin/KDC endpoints; non-native branches are not developed for now |

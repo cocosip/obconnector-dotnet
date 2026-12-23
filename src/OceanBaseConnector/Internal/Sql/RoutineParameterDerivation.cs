@@ -124,7 +124,10 @@ namespace OceanBaseConnector.Internal.Sql
                 case "NVARCHAR2": code = 207; break;
                 case "RAW": code = 203; break;
                 case "DATE": code = 12; break;
-                case "TIMESTAMP": case "TIMESTAMP WITH TIME ZONE": case "TIMESTAMP WITH LOCAL TIME ZONE": code = 202; break;
+                case "TIMESTAMP": code = 202; break;
+                case "TIMESTAMP WITH TIME ZONE":
+                case "TIMESTAMP WITH LOCAL TIME ZONE":
+                    throw Invalid("RECORD time-zone timestamp fields are not supported.");
                 case "INTERVAL YEAR TO MONTH": code = 204; break;
                 case "INTERVAL DAY TO SECOND": code = 205; break;
                 case "BLOB": code = 210; break;

@@ -79,6 +79,8 @@ namespace OceanBaseConnector.Internal.Sql
                     continue;
                 }
                 if (memberValue == null || memberValue == DBNull.Value) { sql.Append("NULL"); continue; }
+                if (member.Layout.TypeCode == 210 && memberValue is byte[] { Length: 0 }) { sql.Append("EMPTY_BLOB()"); continue; }
+                if (member.Layout.TypeCode == 211 && memberValue is string { Length: 0 }) { sql.Append("EMPTY_CLOB()"); continue; }
                 hidden.Add(CreateMemberParameter(member.Layout.TypeCode, memberValue));
                 positions.Add(sql.Length); sql.Append('?');
             }
@@ -98,8 +100,22 @@ namespace OceanBaseConnector.Internal.Sql
                 case 207: parameter = new OceanBaseParameter { OceanBaseDbType = OceanBaseDbType.NVarchar2, Value = Require(value, typeof(string)) }; break;
                 case 208: parameter = new OceanBaseParameter { OceanBaseDbType = OceanBaseDbType.NChar, Value = Require(value, typeof(string)) }; break;
                 case 203: parameter = new OceanBaseParameter { OceanBaseDbType = OceanBaseDbType.Binary, Value = Require(value, typeof(byte[])) }; break;
-                case 210: parameter = new OceanBaseParameter { OceanBaseDbType = OceanBaseDbType.Blob, Value = RequireLob(value, false) }; break;
-                case 211: parameter = new OceanBaseParameter { OceanBaseDbType = OceanBaseDbType.Clob, Value = RequireLob(value, true) }; break;
+                case 210:
+                    parameter = value switch
+                    {
+                        OceanBaseLob lob when !lob.IsCharacter => new OceanBaseParameter { OceanBaseDbType = OceanBaseDbType.Blob, Value = lob },
+                        byte[] bytes => new OceanBaseParameter { DbType = DbType.Binary, Value = bytes },
+                        _ => throw new ArgumentException("A named BLOB member requires a matching locator or byte content.")
+                    };
+                    break;
+                case 211:
+                    parameter = value switch
+                    {
+                        OceanBaseLob lob when lob.IsCharacter => new OceanBaseParameter { OceanBaseDbType = OceanBaseDbType.Clob, Value = lob },
+                        string text => new OceanBaseParameter { DbType = DbType.String, Value = text },
+                        _ => throw new ArgumentException("A named CLOB member requires a matching locator or string content.")
+                    };
+                    break;
                 case 12: parameter = new OceanBaseParameter { OceanBaseDbType = OceanBaseDbType.OracleDate, Value = Require(value, typeof(DateTime)) }; break;
                 case 202: parameter = new OceanBaseParameter { OceanBaseDbType = OceanBaseDbType.Timestamp, Value = value }; break;
                 case 204: parameter = new OceanBaseParameter { OceanBaseDbType = OceanBaseDbType.IntervalYearToMonth, Value = value }; break;
@@ -123,9 +139,6 @@ namespace OceanBaseConnector.Internal.Sql
 
         private static object Require(object value, Type type)
             => type.IsInstanceOfType(value) ? value : throw new ArgumentException("The complex member value does not match its declared type.");
-
-        private static OceanBaseLob RequireLob(object value, bool character)
-            => value is OceanBaseLob lob && lob.IsCharacter == character ? lob : throw new ArgumentException("A named LOB member requires a matching locator value.");
 
     }
 }

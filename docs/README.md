@@ -13,13 +13,15 @@ implementation limits and evidence live in the maintained documents below.
 - **Opt-in extensions implemented**: physical pooling, idle statement cache, batches and multi-send
   pipelining, MySQL multi-statements/LOCAL INFILE/compression, Oracle procedures, `OUT`/`INOUT` parameters,
   REF CURSOR, LOB locators, OBJECT/collection values and array binding, and explicit XA.
-- **Live evidence is narrow**: direct OceanBase 4.4.2.2 endpoints, Windows, `TLS Mode=Disabled`, selected
-  subsets only. Every deployment claim must name `server version + tenant mode + direct/ODP + protocol +
-  TLS/auth + client OS/runtime + options`.
-- **Cannot be verified in the current environment** (recorded, not treated as unsupported): TLS/mTLS and
-  enterprise CA/revocation/rotation, OB20/full-link trace/compressed OB20, OBProxy/ODP/multi-node/OCP/TNS
-  discovery, non-native authentication/KDC, real Linux/macOS runtime matrices, and long-running stability or
-  node-failure scenarios. The gap matrix keeps these as blockers with the exact evidence needed to close them.
+- **Live evidence is narrow**: direct OceanBase 4.4.2.2 endpoints on Windows, selected subsets only,
+  with `TLS Mode=Disabled` as the baseline and `TLS Mode=Required` reconnects/pooling verified after 0.5.1.
+  Every deployment claim must name `server version + tenant mode + direct/ODP + protocol + TLS/auth +
+  client OS/runtime + options`.
+- **Cannot be fully verified in the current environment** (recorded, not treated as unsupported): real
+  VerifyFull trust-chain/mTLS and enterprise CA/revocation/rotation, OB20/full-link trace/compressed OB20,
+  OBProxy/ODP/multi-node/OCP/TNS discovery, non-native authentication/KDC, real Linux/macOS runtime matrices,
+  and long-running stability or node-failure scenarios. The gap matrix keeps these as blockers with the exact
+  evidence needed to close them.
 - **Known server-side limitations** are listed individually so they stay visible without being counted as
   passing client results.
 
@@ -28,6 +30,7 @@ implementation limits and evidence live in the maintained documents below.
 | Document | Purpose |
 | --- | --- |
 | [CI/CD and releases](ci-cd.md) | Workflow triggers, jobs, release notes generation, package verification and publishing |
+| [0.5.1 release notes](release-notes/0.5.1.md) | TLS reconnect fix, strict input validation, mixed LOB constructor support and validation scope. |
 | [0.5.0 release and migration notes](release-notes/0.5.0.md) | Connection-string and enum changes, upgrade steps and validation scope. |
 | [Feature and capability matrix](obconnector-dotnet-progress.md) | What the SDK must provide, MySQL/Oracle differences, option/type/direction boundaries and current implementation. |
 | [Missing-feature and verification matrix](obconnector-dotnet-completeness.md) | Missing implementation, limited subsets, candidates, unverified areas, server-permission blockers (G01-G15, E01-E15) and exclusions. |

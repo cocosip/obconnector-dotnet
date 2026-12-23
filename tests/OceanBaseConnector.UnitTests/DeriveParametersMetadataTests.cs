@@ -139,6 +139,8 @@ namespace OceanBaseConnector.UnitTests
         [InlineData("PL/SQL RECORD")]
         [InlineData("REF CURSOR")]
         [InlineData("XMLTYPE")]
+        [InlineData("TIMESTAMP WITH TIME ZONE")]
+        [InlineData("TIMESTAMP WITH LOCAL TIME ZONE")]
         public void RecordFieldsRejectNestedAndUnsupportedTypes(string type)
         {
             using var table = Arguments();

@@ -116,7 +116,7 @@ namespace OceanBaseConnector.Internal.Session
                     return TerminatedPassword();
                 case InitialHandshakePacket.ClearPasswordPluginName:
                     RequireVerifiedTls();
-                    return Encoding.UTF8.GetBytes(_options.Password + "\0");
+                    return TerminatedPassword();
                 case Sha256:
                     SetSeed(seed);
                     return FullSha2Password(1);

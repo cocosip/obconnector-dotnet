@@ -35,6 +35,26 @@ namespace OceanBaseConnector.Internal.Transport
             return tlsServerName.Length > 0 ? tlsServerName : endpointHost;
         }
 
+#if NET8_0_OR_GREATER
+        internal static SslClientAuthenticationOptions CreateAuthenticationOptions(
+            string targetHost, X509CertificateCollection? clientCertificates, bool checkCertificateRevocation)
+        {
+            return new SslClientAuthenticationOptions
+            {
+                TargetHost = targetHost,
+                // SslProtocols.None lets the OS pick (TLS 1.2+ on supported platforms).
+                EnabledSslProtocols = SslProtocols.None,
+                ClientCertificates = clientCertificates,
+                CertificateRevocationCheckMode = checkCertificateRevocation
+                    ? X509RevocationMode.Online
+                    : X509RevocationMode.NoCheck,
+                // Fresh handshakes avoid a resumed session-id path that some
+                // OceanBase 4.4.2.2 listeners reject after the first TLS connection.
+                AllowTlsResume = false,
+            };
+        }
+#endif
+
         public static SslStream Upgrade(Stream innerStream, string targetHost, OceanBaseTlsMode tlsMode,
             X509CertificateCollection? clientCertificates = null, bool checkCertificateRevocation = false,
             RemoteCertificateValidationCallback? remoteCertificateValidationCallback = null)
@@ -42,8 +62,13 @@ namespace OceanBaseConnector.Internal.Transport
             var sslStream = CreateSslStream(innerStream, tlsMode, clientCertificates, remoteCertificateValidationCallback);
             try
             {
+#if NET8_0_OR_GREATER
+                sslStream.AuthenticateAsClient(
+                    CreateAuthenticationOptions(targetHost, clientCertificates, checkCertificateRevocation));
+#else
                 // SslProtocols.None lets the OS pick (TLS 1.2+ on supported platforms).
                 sslStream.AuthenticateAsClient(targetHost, clientCertificates, SslProtocols.None, checkCertificateRevocation);
+#endif
                 return sslStream;
             }
             catch
@@ -69,7 +94,12 @@ namespace OceanBaseConnector.Internal.Transport
             var sslStream = CreateSslStream(innerStream, tlsMode, clientCertificates, remoteCertificateValidationCallback);
             try
             {
-#if !NETSTANDARD2_0
+#if NET8_0_OR_GREATER
+                await sslStream.AuthenticateAsClientAsync(
+                        CreateAuthenticationOptions(targetHost, clientCertificates, checkCertificateRevocation),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+#elif !NETSTANDARD2_0
                 await sslStream.AuthenticateAsClientAsync(
                         new SslClientAuthenticationOptions
                         {

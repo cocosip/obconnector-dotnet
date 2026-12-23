@@ -111,14 +111,14 @@ create singletons whose connections the caller disposes.
 | `Password` (alias `Pwd`) | empty | Login password. `PasswordN` (`N` >= 2) supplies PAM passwords. |
 | `Database` | empty | Initial database/schema sent during authentication. Empty leaves the server default. |
 | `CompatibilityMode` | `Auto` | `Auto`, `MySql` or `Oracle` (case-insensitive). `Auto` detects and accepts either tenant mode. Explicit `MySql` or `Oracle` rejects a mismatched session; this never changes the server mode. |
-| `Character Set` (aliases `CharacterSet`, `CHARACTER SET`) | `utf8mb4` | Client encoding for SQL text and ordinary parameters; non-default values add cached session charset verification. Results are always decoded as UTF-8. Supported names are listed in [client character sets](client-character-sets.md). |
+| `Character Set` (aliases `CharacterSet`, `CHARACTER SET`) | `utf8mb4` | Client encoding for SQL text and ordinary parameters; non-default values add cached session charset verification. Results are decoded from each column's reported supported collation; binary collation 63 remains bytes. Supported names are listed in [client character sets](client-character-sets.md). |
 | `Persist Security Info` | `false` | When `false`, `ConnectionString` hides the password after Open. Set `true` only if code must re-read the secret from the connection. |
 
 ### Timeouts, retries and diagnostics
 
 | Keyword | Default | Meaning |
 | --- | --- | --- |
-| `Connection Timeout` | `15` | Seconds for one logical Open, including discovery, pool wait and prewarming. Must be >= 0. |
+| `Connection Timeout` | `15` | Seconds for one physical connection attempt. With a credential provider, a positive `Connect Retry Count`, or a custom resolver on a pooled connection, it also bounds the whole logical Open, including discovery, pool wait, prewarming and handshakes. Must be >= 0. |
 | `Command Timeout` | `30` | Default command timeout in seconds. `OceanBaseCommand.CommandTimeout` overrides it per command. |
 | `Slow Query Threshold` | `0` | Milliseconds above which execute/cursor lifetime emits a slow-operation diagnostic. `0` disables reporting. |
 | `Connect Retry Count` | `0` | Additional complete TCP candidate rounds after the first, `0`-`10`. |
@@ -141,6 +141,9 @@ Client certificates and custom server-validation callbacks are not keywords; ass
 `OceanBaseConnection.ClientCertificate` / `RemoteCertificateValidationCallback` before Open, or use
 `OceanBaseDataSourceBuilder.UseClientCertificate(...)` / `UseRemoteCertificateValidationCallback(...)`.
 A callback requires `TLS Mode=VerifyFull`; a client certificate cannot be used with `TLS Mode=Disabled`.
+On `net8.0`, `net9.0` and `net10.0` assets every new physical TLS connection performs a fresh
+handshake; client TLS session resumption is disabled so listeners that reject resumed sessions can
+still be reopened and pooled. Reusing an already authenticated pooled session performs no handshake.
 
 ### Pooling and statement cache
 
@@ -150,7 +153,7 @@ A callback requires `TLS Mode=VerifyFull`; a client certificate cannot be used w
 | `Min Pool Size` | `0` | Sessions prewarmed before a borrow. Must not exceed `Max Pool Size`. |
 | `Max Pool Size` | `100` | Maximum physical sessions per pool, at least `1`. |
 | `Pool Wait Timeout` | `Connection Timeout` | Seconds a borrow waits for a free session. |
-| `Connection Idle Lifetime` | `0` | Seconds an idle session is kept before being closed; `0` disables idle retirement. |
+| `Connection Idle Lifetime` | `0` | Seconds an idle session is kept before being closed; `0` disables idle retirement. Idle retirement is lazy, and sessions retained to preserve `Min Pool Size` may be reused beyond this idle lifetime. |
 | `Connection Lifetime` | `0` | Seconds a physical session may live before retirement; `0` disables lifetime retirement. |
 | `Statement Cache Size` | `0` | Idle prepared statements retained per physical session, `0`-`1024`; `0` disables caching. Commands must be disposed to return entries. |
 

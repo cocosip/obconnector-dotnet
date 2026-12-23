@@ -44,6 +44,8 @@ Two repository-specific job families run in parallel with `build-and-test` and a
 
 Both upload TRX results to `artifacts/test-results`. Suites that need a live database
 (`IntegrationTests`, `Acceptance`, `SecurityTests`) are not part of CI; see the guides under `tests/`.
+CI/CD never connects to a real database or real TLS endpoint; run those opt-in tests only in the
+designated local or test environment.
 
 ## Publishing
 
