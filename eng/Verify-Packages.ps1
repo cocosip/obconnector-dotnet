@@ -94,10 +94,14 @@ foreach ($id in $packages) {
         Assert-Package ($metadata.license.type -eq 'expression' -and $metadata.license.InnerText -eq 'MIT') "$id must declare the MIT license expression."
         $readme = $metadata.SelectSingleNode('*[local-name()="readme"]')
         Assert-Package ($null -ne $readme -and $readme.InnerText -eq 'README.md') "$id must declare README.md."
+        $icon = $metadata.SelectSingleNode('*[local-name()="icon"]')
+        Assert-Package ($null -ne $icon -and $icon.InnerText -eq 'oceanbase.png') "$id must declare oceanbase.png."
         foreach ($document in @('README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md')) {
             $entry = $archive.GetEntry($document)
             Assert-Package ($null -ne $entry -and $entry.Length -gt 0) "$id is missing $document."
         }
+        $iconEntry = $archive.GetEntry('oceanbase.png')
+        Assert-Package ($null -ne $iconEntry -and $iconEntry.Length -gt 0) "$id is missing oceanbase.png."
         Assert-Package ($metadata.repository.type -eq 'git' -and $metadata.repository.url -eq 'https://github.com/cocosip/obconnector-dotnet') "$id repository metadata mismatch."
         $packageTargets = $targets
         $actualAssets = @($archive.Entries.FullName | Where-Object { $_ -like 'lib/*/*.dll' })
