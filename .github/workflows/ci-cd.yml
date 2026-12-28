@@ -239,6 +239,22 @@ jobs:
             --results-directory artifacts/test-results
           if ($LASTEXITCODE -ne 0) { throw "Unit tests failed for shard ${{ matrix.shard }}." }
 
+      - name: Report failed unit tests
+        if: failure()
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem artifacts/test-results -Filter 'unit-*.trx' -ErrorAction SilentlyContinue
+          if (-not $files) { Write-Host 'No unit test TRX files found.'; exit 0 }
+          foreach ($file in $files) {
+            $trx = [xml](Get-Content -Raw -LiteralPath $file.FullName)
+            foreach ($result in @($trx.TestRun.Results.UnitTestResult | Where-Object { $_.outcome -eq 'Failed' })) {
+              $message = [string]$result.Output.ErrorInfo.Message
+              $message = ($message -replace '\r?\n', ' ').Trim()
+              if ($message.Length -gt 1500) { $message = $message.Substring(0, 1500) }
+              Write-Host "::error::Failed test: $($result.testName) :: $message"
+            }
+          }
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
