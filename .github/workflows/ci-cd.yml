@@ -107,9 +107,9 @@ jobs:
 
       - name: Dependency injection tests (.NET 10)
         run: >-
-          dotnet test tests/OceanBaseConnector.DependencyInjection.Tests/OceanBaseConnector.DependencyInjection.Tests.csproj
+          dotnet test --project tests/OceanBaseConnector.DependencyInjection.Tests/OceanBaseConnector.DependencyInjection.Tests.csproj
           -c Release --no-restore --no-build
-          --logger "trx;LogFileName=di-tests.trx"
+          --report-xunit-trx --report-xunit-trx-filename di-tests.trx
           --results-directory artifacts/test-results
 
       - name: Upload test results
@@ -231,11 +231,11 @@ jobs:
             endpoint = 'FullyQualifiedName~EndpointHealthTests'
             rest     = 'FullyQualifiedName!~TextCommandTests&FullyQualifiedName!~ConnectRetryTests&FullyQualifiedName!~EndpointHealthTests'
           }
-          dotnet test tests/OceanBaseConnector.UnitTests/OceanBaseConnector.UnitTests.csproj `
+          dotnet test --project tests/OceanBaseConnector.UnitTests/OceanBaseConnector.UnitTests.csproj `
             -c Release --no-restore --no-build `
             -p:RunSlowTests=true `
             --filter $filters['${{ matrix.shard }}'] `
-            --logger "trx;LogFileName=unit-${{ matrix.shard }}.trx" `
+            --report-xunit-trx --report-xunit-trx-filename unit-${{ matrix.shard }}.trx `
             --results-directory artifacts/test-results
           if ($LASTEXITCODE -ne 0) { throw "Unit tests failed for shard ${{ matrix.shard }}." }
 
@@ -304,11 +304,11 @@ jobs:
 
       - name: Consumer acceptance tests (${{ matrix.shard }})
         run: >-
-          dotnet test tests/OceanBaseConnector.ConsumerTests/OceanBaseConnector.ConsumerTests.csproj
+          dotnet test --project tests/OceanBaseConnector.ConsumerTests/OceanBaseConnector.ConsumerTests.csproj
           -c Release --no-restore --no-build
           -p:RunSlowTests=true
           --filter "${{ matrix.filter }}"
-          --logger "trx;LogFileName=consumer-${{ matrix.shard }}.trx"
+          --report-xunit-trx --report-xunit-trx-filename consumer-${{ matrix.shard }}.trx
           --results-directory artifacts/test-results
 
       - name: Upload test results

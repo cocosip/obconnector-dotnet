@@ -65,13 +65,13 @@ TLS defaults to `VerifyFull`, validating certificate trust and hostnames. Set `C
 
 ## Build and test
 
-Requires the .NET 10 SDK (including the .NET 10 runtime). Tests target and run on .NET 10. The repository
-has no `global.json`; any SDK that can target `net10.0` builds it.
+Requires the .NET 10 SDK (including the .NET 10 runtime). Tests target and run on .NET 10. The repository's
+`global.json` opts `dotnet test` into Microsoft.Testing.Platform, which xUnit.net v3 uses.
 
 ```powershell
 dotnet restore OceanBaseConnector.slnx
 dotnet build OceanBaseConnector.slnx -c Release --no-restore
-dotnet test OceanBaseConnector.slnx -c Release --no-build --no-restore -p:RunSlowTests=true
+dotnet test --solution OceanBaseConnector.slnx -c Release --no-build --no-restore -p:RunSlowTests=true
 dotnet pack OceanBaseConnector.slnx -c Release --no-build --no-restore -o artifacts/packages
 ```
 

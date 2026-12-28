@@ -11,7 +11,6 @@ using OceanBaseConnector.Internal.Protocol;
 using OceanBaseConnector.Internal.Session;
 using OceanBaseConnector.UnitTests.TestInfrastructure;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace OceanBaseConnector.UnitTests
 {

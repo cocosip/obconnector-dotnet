@@ -16,9 +16,15 @@ public sealed class ComplexLobLifecycleTests
     public static IEnumerable<object[]> NamedCases()
     {
         foreach (var row in ComplexLobInputTests.Cases())
-            if ((string)row[2] != "array") yield return row;
+        {
+            var data = row.Data;
+            if (data.Item3 != "array") yield return new object[] { data.Item1, data.Item2, data.Item3, data.Item4 };
+        }
         foreach (var row in ComplexLobInputTests.Cases())
-            if ((string)row[2] == "object") yield return new object[] { row[0], row[1], "nested", row[3] };
+        {
+            var data = row.Data;
+            if (data.Item3 == "object") yield return new object[] { data.Item1, data.Item2, "nested", data.Item4 };
+        }
     }
 
     [IntegrationTheory]
@@ -110,9 +116,12 @@ public sealed class ComplexLobLifecycleTests
     public static IEnumerable<object[]> ArrayCases()
     {
         foreach (var row in ComplexLobInputTests.Cases())
-            if ((string)row[2] == "array")
+        {
+            var data = row.Data;
+            if (data.Item3 == "array")
                 foreach (var ending in new[] { "dispose", "commit", "rollback" })
-                    yield return new object[] { row[0], row[1], row[3], ending };
+                    yield return new object[] { data.Item1, data.Item2, data.Item4, ending };
+        }
     }
 
     [IntegrationTheory]

@@ -15,8 +15,11 @@ public sealed class NamedComplexLobResourceOutputTests
     public static IEnumerable<object[]> Cases()
     {
         foreach (var row in NamedComplexLobBindingTests.PreparedCases())
+        {
+            var data = row.Data;
             foreach (var kind in new[] { "text", "procedure", "function" })
-                yield return new object[] { row[0], row[1], row[2], row[3], kind };
+                yield return new object[] { data.Item1, data.Item2, data.Item3, data.Item4, kind };
+        }
     }
 
     [IntegrationTheory]

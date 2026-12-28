@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using OceanBaseConnector.IntegrationTests.Infrastructure;
 using OceanBaseConnector.IntegrationTests.Oracle;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace OceanBaseConnector.IntegrationTests.Types;
 

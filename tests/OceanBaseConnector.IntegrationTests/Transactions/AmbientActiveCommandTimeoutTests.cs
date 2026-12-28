@@ -46,12 +46,12 @@ public sealed class AmbientActiveCommandTimeoutTests
         using var command = connection.CreateCommand();
         command.CommandText = db.Profile.SlowQuery!;
         using var cancellation = deadline.Token.Register(command.Cancel);
-        Task<Exception>? executing = null;
+        Task<Exception?>? executing = null;
         try
         {
             Assert.Equal(TransactionStatus.Active, expired.TransactionInformation.Status);
             executing = asynchronous
-                ? Record.ExceptionAsync(async () => await command.ExecuteNonQueryAsync(deadline.Token))
+                ? Record.ExceptionAsync(async () => await command.ExecuteNonQueryAsync(deadline.Token)).AsTask()
                 : Task.Run(() => Record.Exception(() => command.ExecuteNonQuery()));
             Assert.False(executing.IsCompleted);
             Assert.Equal(TransactionStatus.Aborted, await completed.Task.WaitAsync(deadline.Token));

@@ -11,7 +11,6 @@ using System.Threading.Tasks;
 using OceanBaseConnector.IntegrationTests.Infrastructure;
 using OceanBaseConnector.Internal.Session;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace OceanBaseConnector.IntegrationTests.Connections;
 

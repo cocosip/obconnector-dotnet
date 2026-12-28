@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 namespace OceanBaseConnector.IntegrationTests.Infrastructure;
 
@@ -7,7 +8,10 @@ public sealed class PoolSoakTheoryAttribute : IntegrationTheoryAttribute
 {
     internal const string DurationVariable = "OB_POOL_SOAK_SECONDS";
 
-    public PoolSoakTheoryAttribute()
+    public PoolSoakTheoryAttribute(
+        [CallerFilePath] string? sourceFilePath = null,
+        [CallerLineNumber] int sourceLineNumber = 0)
+        : base(null, sourceFilePath, sourceLineNumber)
     {
         if (!IntegrationEnvironment.Requested) return;
         if (ParseDuration(Environment.GetEnvironmentVariable(DurationVariable)) == null)

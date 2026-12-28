@@ -9,7 +9,7 @@ Run only on a machine where the OS TLS provider and private-key operations are a
 
 ```powershell
 dotnet build OceanBaseConnector.slnx -c Release
-dotnet test tests/OceanBaseConnector.SecurityTests/OceanBaseConnector.SecurityTests.csproj -c Release
+dotnet test --project tests/OceanBaseConnector.SecurityTests/OceanBaseConnector.SecurityTests.csproj -c Release
 ```
 
 The loopback fixtures generate temporary self-signed certificates. They do not require a real

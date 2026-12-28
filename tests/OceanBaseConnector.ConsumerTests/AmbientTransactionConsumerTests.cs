@@ -103,7 +103,7 @@ namespace OceanBaseConnector.ConsumerTests
                     Task<Exception?>? opening = null;
                     try
                     {
-                        opening = Task.Run(() => Record.ExceptionAsync(() => connection.OpenAsync(cancellation.Token)));
+                        opening = Task.Run(async () => await Record.ExceptionAsync(() => connection.OpenAsync(cancellation.Token)));
                         await received.Task.WaitAsync(budget.Token); cancellation.Cancel();
                         var error = Assert.IsAssignableFrom<OperationCanceledException>(await opening.WaitAsync(TimeSpan.FromSeconds(3)));
                         Assert.Equal(cancellation.Token, error.CancellationToken); Assert.Equal(ConnectionState.Closed, connection.State);

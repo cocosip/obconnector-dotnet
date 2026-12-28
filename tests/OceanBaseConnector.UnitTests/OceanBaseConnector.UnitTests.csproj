@@ -2,15 +2,17 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <!-- Plain `dotnet test` runs the fast smoke suite. Real-time protocol and
-         acceptance tests are tagged Slow; opt in with -p:RunSlowTests=true. -->
-    <VSTestTestCaseFilter Condition="'$(RunSlowTests)' != 'true'">Category!=Slow</VSTestTestCaseFilter>
+         acceptance tests are tagged Slow; opt in with -p:RunSlowTests=true
+         (also required when providing a custom filter). -->
+    <TestingPlatformCommandLineArguments Condition="'$(RunSlowTests)' != 'true'">--filter "Category!=Slow"</TestingPlatformCommandLineArguments>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>

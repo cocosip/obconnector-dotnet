@@ -1,13 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Xunit;
-using Xunit.Abstractions;
 using Xunit.Sdk;
+using Xunit.v3;
 
 // Several suites mutate session state (XA branches, session time zone, savepoints);
 // run the whole assembly sequentially against the shared databases.
-[assembly: CollectionBehavior(DisableTestParallelization = true)]
+[assembly: Parallelization(Mode = ParallelMode.None)]
 
 namespace OceanBaseConnector.IntegrationTests.Infrastructure;
 
@@ -15,28 +16,35 @@ namespace OceanBaseConnector.IntegrationTests.Infrastructure;
 /// Tags every integration fact/theory with Category=Integration so IDEs and
 /// `dotnet test --filter` can exclude or select the database suites.
 /// </summary>
-public sealed class IntegrationCategoryDiscoverer : TraitDiscoverer
+internal static class IntegrationTraits
 {
-    private static readonly IEnumerable<KeyValuePair<string, string>> Traits =
+    internal static readonly IReadOnlyCollection<KeyValuePair<string, string>> Category =
         new[] { new KeyValuePair<string, string>("Category", "Integration") };
-
-    public override IEnumerable<KeyValuePair<string, string>> GetTraits(IAttributeInfo traitAttributeInfo) => Traits;
 }
 
-[TraitDiscoverer("OceanBaseConnector.IntegrationTests.Infrastructure." + nameof(IntegrationCategoryDiscoverer), "OceanBaseConnector.IntegrationTests")]
 public class IntegrationFactAttribute : FactAttribute, ITraitAttribute
 {
-    public IntegrationFactAttribute()
+    public IReadOnlyCollection<KeyValuePair<string, string>> GetTraits() => IntegrationTraits.Category;
+
+    public IntegrationFactAttribute(
+        [CallerFilePath] string? sourceFilePath = null,
+        [CallerLineNumber] int sourceLineNumber = 0)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!IntegrationEnvironment.Requested)
             Skip = $"Integration environment not requested; set {IntegrationEnvironment.RequireIntegrationVariable}=1 plus a profiles configuration to run.";
     }
 }
 
-[TraitDiscoverer("OceanBaseConnector.IntegrationTests.Infrastructure." + nameof(IntegrationCategoryDiscoverer), "OceanBaseConnector.IntegrationTests")]
 public class IntegrationTheoryAttribute : TheoryAttribute, ITraitAttribute
 {
-    public IntegrationTheoryAttribute(string? capability = null)
+    public IReadOnlyCollection<KeyValuePair<string, string>> GetTraits() => IntegrationTraits.Category;
+
+    public IntegrationTheoryAttribute(
+        string? capability = null,
+        [CallerFilePath] string? sourceFilePath = null,
+        [CallerLineNumber] int sourceLineNumber = 0)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!IntegrationEnvironment.Requested)
             Skip = $"Integration environment not requested; set {IntegrationEnvironment.RequireIntegrationVariable}=1 plus a profiles configuration to run.";
@@ -56,7 +64,11 @@ public class IntegrationTheoryAttribute : TheoryAttribute, ITraitAttribute
 
 public sealed class ServerLimitationTheoryAttribute : IntegrationTheoryAttribute
 {
-    public ServerLimitationTheoryAttribute(string limitation)
+    public ServerLimitationTheoryAttribute(
+        string limitation,
+        [CallerFilePath] string? sourceFilePath = null,
+        [CallerLineNumber] int sourceLineNumber = 0)
+        : base(null, sourceFilePath, sourceLineNumber)
     {
         if (!IntegrationEnvironment.Requested) return;
         Skip = IntegrationEnvironment.Profiles.Any(profile => profile.HasServerLimitation(limitation))
@@ -67,7 +79,12 @@ public sealed class ServerLimitationTheoryAttribute : IntegrationTheoryAttribute
 
 public sealed class ServerLimitationAwareTheoryAttribute : IntegrationTheoryAttribute
 {
-    public ServerLimitationAwareTheoryAttribute(string limitation, OceanBaseCompatibilityMode mode = OceanBaseCompatibilityMode.Oracle)
+    public ServerLimitationAwareTheoryAttribute(
+        string limitation,
+        OceanBaseCompatibilityMode mode = OceanBaseCompatibilityMode.Oracle,
+        [CallerFilePath] string? sourceFilePath = null,
+        [CallerLineNumber] int sourceLineNumber = 0)
+        : base(null, sourceFilePath, sourceLineNumber)
     {
         if (!IntegrationEnvironment.Requested) return;
         var relevant = IntegrationEnvironment.Profiles.Where(profile => profile.Mode == mode).ToArray();

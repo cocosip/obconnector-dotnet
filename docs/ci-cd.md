@@ -3,8 +3,9 @@
 The [workflow](../.github/workflows/ci-cd.yml) follows the shared connector conventions used by
 `kbconnector-dotnet` and `opengauss-connector-dotnet`. The version comes only from
 `Directory.Build.props`; use a standard `major.minor.patch` version with an optional prerelease suffix
-such as `0.6.0-preview.1`. The repository has no `global.json`; CI uses the .NET 10 SDK line (tests
-target `net10.0`) and installs the .NET 8 and 9 runtimes on Windows for the package consumers.
+such as `0.6.0-preview.1`. The repository's `global.json` only selects the Microsoft.Testing.Platform
+test runner and does not pin an SDK; CI uses the .NET 10 SDK line (tests target `net10.0`) and
+installs the .NET 8 and 9 runtimes on Windows for the package consumers.
 
 | Trigger | Validation | Publication |
 | --- | --- | --- |

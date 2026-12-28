@@ -34,10 +34,10 @@ $project = 'tests/OceanBaseConnector.IntegrationTests'
 $schemaAndOracleJson = 'FullyQualifiedName~IntegrationTests.Schema.SchemaTests|FullyQualifiedName~OracleJsonTests'
 $mysqlJson = 'FullyQualifiedName~JsonClientStringsConvertToJsonStorageAndKeepSqlNullDistinct|FullyQualifiedName~MySqlJsonMultiStatement'
 
-dotnet test $project -c Release -m:1 --filter $schemaAndOracleJson
+dotnet test --project $project -c Release -m:1 --filter $schemaAndOracleJson
 
 $env:OB_INTEGRATION_PROFILES = 'mysql-direct'
-dotnet test $project -c Release -m:1 --filter $mysqlJson
+dotnet test --project $project -c Release -m:1 --filter $mysqlJson
 ```
 
-For the Oracle comparison, use a second local copy of the configuration with `useOraclePrepareExecute` and `useLobLocators` both set to `false`. Point `OB_INTEGRATION_CONFIG` to that copy, set `OB_INTEGRATION_PROFILES` to `oracle-direct`, and run `dotnet test $project -c Release -m:1 --filter $schemaAndOracleJson`. All three validation runs completed with zero skips.
+For the Oracle comparison, use a second local copy of the configuration with `useOraclePrepareExecute` and `useLobLocators` both set to `false`. Point `OB_INTEGRATION_CONFIG` to that copy, set `OB_INTEGRATION_PROFILES` to `oracle-direct`, and run `dotnet test --project $project -c Release -m:1 --filter $schemaAndOracleJson`. All three validation runs completed with zero skips.

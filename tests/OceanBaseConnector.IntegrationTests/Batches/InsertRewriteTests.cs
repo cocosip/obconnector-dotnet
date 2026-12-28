@@ -22,7 +22,7 @@ public sealed class InsertRewriteTests
     {
         var rows = new TheoryData<string, bool, bool>();
         foreach (var row in Rows())
-            foreach (var commit in new[] { false, true }) rows.Add((string)row[0], (bool)row[1], commit);
+            foreach (var commit in new[] { false, true }) rows.Add(row.Data.Item1, row.Data.Item2, commit);
         return rows;
     }
 

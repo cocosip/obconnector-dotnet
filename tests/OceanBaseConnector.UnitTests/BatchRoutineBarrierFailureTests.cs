@@ -32,7 +32,7 @@ namespace OceanBaseConnector.UnitTests
                     var output = AddRoutineBarrier(batch);
                     var suffix = BatchItem(batch, "update t set id=:array");
                     suffix.Parameters.Add(new OceanBaseParameter { ParameterName = "array", ComplexType = connection.CreateArrayType("NUMBER"), Value = DBNull.Value });
-                    var execution = Record.ExceptionAsync(async () => { if (asynchronous) await batch.ExecuteNonQueryAsync(); else batch.ExecuteNonQuery(); });
+                    var execution = Record.ExceptionAsync(async () => { if (asynchronous) await batch.ExecuteNonQueryAsync(); else batch.ExecuteNonQuery(); }).AsTask();
                     var error = await execution.WaitAsync(TimeSpan.FromSeconds(10));
                     if (postflight) Assert.IsType<NotSupportedException>(error);
                     else

@@ -78,7 +78,7 @@ by changing the integration skip.
 
 ```powershell
 $env:OB_REQUIRE_INTEGRATION = '1'
-dotnet test tests/OceanBaseConnector.IntegrationTests -c Release
+dotnet test --project tests/OceanBaseConnector.IntegrationTests -c Release
 ```
 
 Select a subset with `OB_INTEGRATION_PROFILES` (comma-separated names) or ordinary xunit filters, e.g. `--filter "Category=Integration"`, `--filter FullyQualifiedName~Transactions`. Every database case carries the trait `Category=Integration`; parser regressions carry `Category=Configuration`.
@@ -97,7 +97,7 @@ The cancellation scenario requires the profile's existing `slowQuery` capability
 $env:OB_REQUIRE_INTEGRATION = '1'
 $env:OB_INTEGRATION_PROFILES = 'mysql-direct,oracle-direct'
 $env:OB_POOL_SOAK_SECONDS = '3600'
-dotnet test tests/OceanBaseConnector.IntegrationTests -c Release --filter FullyQualifiedName~PoolSoakTests --logger trx
+dotnet test --project tests/OceanBaseConnector.IntegrationTests -c Release --filter FullyQualifiedName~PoolSoakTests --report-xunit-trx
 ```
 
 Each profile runs 16 workers against a private MaxPoolSize=4 pool with an eight-entry prepared
