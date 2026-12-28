@@ -19,6 +19,7 @@ public static class IntegrationEnvironment
     public const string RequireIntegrationVariable = "OB_REQUIRE_INTEGRATION";
     public const string ConfigPathVariable = "OB_INTEGRATION_CONFIG";
     public const string ProfileSelectionVariable = "OB_INTEGRATION_PROFILES";
+    public const string TlsCaFileVariable = "OB_TLS_CA_FILE";
 
     // Legacy gate contract (docs/obconnector-dotnet-progress.md): without a
     // config file the four documented OB_*_CONNECTION_STRING variables

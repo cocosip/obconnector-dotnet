@@ -8,10 +8,12 @@ A managed ADO.NET provider for OceanBase MySQL and Oracle tenant compatibility m
 One provider shares protocol infrastructure and keeps mode-specific SQL, binding, types and metadata.
 It does not promise complete native MySQL or Oracle driver compatibility.
 
-The driver is experimental. Live evidence covers selected direct OceanBase4.4.2.2 cases on Windows
-with TLS disabled and TLS Mode=Required after 0.5.1, including reconnects and pooling. Oracle
-server/permission/shape failures remain recorded; real VerifyFull trust-chain/mTLS, OBProxy,
-genuine OB20/trace/compression, other versions and full platform/load matrices remain open.
+The driver is experimental. Live evidence covers selected OceanBase 4.4.2.2 cases on Windows,
+including direct MySQL/Oracle tenants with VerifyFull chain/hostname validation through an explicit
+CA, and ODP 4.4.1.0 OB20 framing with backend zlib:6 plus full-link trace spans. Oracle
+server/permission/shape failures remain recorded; OS trust-store VerifyFull/mTLS, collector/Show
+Trace result rows, client-facing compressed OB20, standard CLIENT_COMPRESS frames, multi-node
+ODP/HA, other versions and full platform/load matrices remain open.
 
 Start with the [documentation index](docs/README.md):
 

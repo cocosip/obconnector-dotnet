@@ -56,6 +56,7 @@ public class IntegrationTheoryAttribute : TheoryAttribute, ITraitAttribute
             "autocommitDisabled" => profile.AutocommitDisabledConnectionString is not null,
             "ob20" => profile.HasTag("ob20"),
             "trace" => profile.CreateBuilder().EnableFullLinkTrace,
+            "tlsCa" => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(IntegrationEnvironment.TlsCaFileVariable)),
             _ => throw new ArgumentException("Unknown integration capability.", nameof(capability)),
         }))
             Skip = $"No selected profile provides the '{capability}' capability.";

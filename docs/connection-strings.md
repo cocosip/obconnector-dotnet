@@ -164,9 +164,9 @@ still be reopened and pooled. Reusing an already authenticated pooled session pe
 
 | Keyword | Default | Meaning |
 | --- | --- | --- |
-| `Use OB20` | `false` | Requests OB20 framing after server negotiation. Client and server support is unverified against a real deployment. |
-| `Enable Full Link Trace` | `false` | Requests server full-link tracing over OB20; requires `Use OB20=true`. |
-| `Use Compression` | `false` | Requires the standard MySQL zlib compression protocol. Cannot be combined with `Use OB20=true`. |
+| `Use OB20` | `false` | Requests OB20 framing after server negotiation. Verified through ODP 4.4.1.0 in both modes; ODP handles zlib:6 compression toward observer. |
+| `Enable Full Link Trace` | `false` | Requests server full-link tracing over OB20; requires `Use OB20=true`. Verified through ODP 4.4.1.0 with `enable_full_link_trace=true`; direct observer remains unavailable. |
+| `Use Compression` | `false` | Requests the standard MySQL zlib compression protocol (`CLIENT_COMPRESS`). ODP 4.4.1.0 and direct OceanBase 4.4.2.2 do not advertise it, so those connections keep ordinary framing; cannot be combined with `Use OB20=true`. |
 | `Allow Multi Statements` | `false` | Opts MySQL text execution into multiple statements per command. |
 | `Allow Local Infile` | `false` | Accepts server-requested `LOCAL INFILE` and asks `OceanBaseConnection.LocalInfileStreamFactory` for the stream. The driver never opens the server-provided file name itself. |
 | `Use Batch Multi Send` | `false` | Opts prepared batches into multi-send pipelining. |
@@ -197,4 +197,5 @@ Parsing failures throw `ArgumentException` naming the offending keyword; secret 
 - [Pool metrics](diagnostics.md#pool), [protocol diagnostics](diagnostics.md#protocol) and
   [session I/O diagnostics](diagnostics.md#session-io) for the telemetry these options feed.
 - [Development tracking list](obconnector-dotnet-missing-features-roadmap.md) for protocol features that
-  still await a real server (OB20, full-link trace, compression, local infile, proxy/HA).
+  still await a real endpoint or condition (collector/Show Trace rows, standard compression frames,
+  mTLS/OS trust store, multi-node proxy/HA and non-native authentication).

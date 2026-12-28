@@ -20,6 +20,8 @@ namespace OceanBaseConnector.Internal.Protocol
         private const string ClientNameAttribute = "_client_name";
         private const string ClientVersionAttribute = "_client_version";
         private const string ServerHostAttribute = "_server_host";
+        private const string ClientTypeAttribute = "__mysql_client_type";
+        private const string ClientTypeOb20 = "__ob_libobclient";
         private const string DriverName = "OceanBase Connector/.NET";
         private const int LobLocatorV2Capability = 1;
         private const int JdbcBinaryDoubleCapability = 1 << 2;
@@ -98,6 +100,8 @@ namespace OceanBaseConnector.Internal.Protocol
             WriteLengthString(attributes, ClientVersionAttribute, typeof(HandshakeResponsePacket)
                 .Assembly.GetName().Version?.ToString(3) ?? "0.0.0");
             WriteLengthString(attributes, ServerHostAttribute, serverHost ?? string.Empty);
+            // ODP clears the OB20 capability unless the client identifies itself as OB2.0-capable.
+            if (requestOb20) WriteLengthString(attributes, ClientTypeAttribute, ClientTypeOb20);
             var proxyFlags = requestOb20 ? (requestFullLinkTrace ? 311552 : 256) : 0;
             if (proxyFlags != 0) WriteLengthString(attributes, "__proxy_capability_flag", proxyFlags.ToString(System.Globalization.CultureInfo.InvariantCulture));
             // This capability keeps Oracle from converting standard DOUBLE binds through NUMBER.

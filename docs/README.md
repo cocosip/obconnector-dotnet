@@ -13,15 +13,16 @@ implementation limits and evidence live in the maintained documents below.
 - **Opt-in extensions implemented**: physical pooling, idle statement cache, batches and multi-send
   pipelining, MySQL multi-statements/LOCAL INFILE/compression, Oracle procedures, `OUT`/`INOUT` parameters,
   REF CURSOR, LOB locators, OBJECT/collection values and array binding, and explicit XA.
-- **Live evidence is narrow**: direct OceanBase 4.4.2.2 endpoints on Windows, selected subsets only,
-  with `TLS Mode=Disabled` as the baseline and `TLS Mode=Required` reconnects/pooling verified after 0.5.1.
+- **Live evidence is narrow**: direct OceanBase 4.4.2.2 endpoints and single-node ODP 4.4.1.0 on Windows,
+  selected subsets only, with `TLS Mode=Disabled` as the baseline, `TLS Mode=Required` reconnects/pooling
+  verified after 0.5.1, and VerifyFull chain/hostname validation verified with an explicit CA callback.
   Every deployment claim must name `server version + tenant mode + direct/ODP + protocol + TLS/auth +
   client OS/runtime + options`.
 - **Cannot be fully verified in the current environment** (recorded, not treated as unsupported): real
-  VerifyFull trust-chain/mTLS and enterprise CA/revocation/rotation, OB20/full-link trace/compressed OB20,
-  OBProxy/ODP/multi-node/OCP/TNS discovery, non-native authentication/KDC, real Linux/macOS runtime matrices,
-  and long-running stability or node-failure scenarios. The gap matrix keeps these as blockers with the exact
-  evidence needed to close them.
+  OS trust-store VerifyFull/mTLS and enterprise CA/revocation/rotation, OCP collector/Show Trace result
+  rows, direct-observer OB20, client-facing compressed OB20, multi-node ODP/OCP/TNS discovery, non-native
+  authentication/KDC, real Linux/macOS runtime matrices, and long-running stability or node-failure
+  scenarios. The gap matrix keeps these as blockers with the exact evidence needed to close them.
 - **Known server-side limitations** are listed individually so they stay visible without being counted as
   passing client results.
 

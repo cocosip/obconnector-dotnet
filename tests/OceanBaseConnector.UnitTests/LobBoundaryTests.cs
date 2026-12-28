@@ -113,6 +113,8 @@ namespace OceanBaseConnector.UnitTests
             Assert.False(cursor.HasRemaining);
             if (ob20) Assert.Equal(trace ? "311552" : "256", values["__proxy_capability_flag"]);
             else Assert.False(values.ContainsKey("__proxy_capability_flag"));
+            if (ob20) Assert.Equal("__ob_libobclient", values["__mysql_client_type"]);
+            else Assert.False(values.ContainsKey("__mysql_client_type"));
         }
 
         [Theory]

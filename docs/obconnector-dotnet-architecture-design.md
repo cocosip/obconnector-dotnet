@@ -74,10 +74,10 @@ Use `OceanBaseConnectionStringBuilder` to construct connection strings. Unknown 
 | `Connection Idle Lifetime` | 0 | Seconds an idle session may remain before lazy reaping; zero disables the limit. |
 | `Connection Lifetime` | 0 | Maximum physical-session age in seconds; zero disables the limit. |
 | `Statement Cache Size` | 0 | Idle server-prepared statements retained per physical session, 0..1024; zero disables sharing across commands. |
-| `Use Compression` | false | Requests standard MySQL zlib compression. Servers without `CLIENT_COMPRESS` keep ordinary framing, matching Connector/J; cannot currently combine with Use OB20. |
+| `Use Compression` | false | Requests standard MySQL zlib compression. Servers without `CLIENT_COMPRESS` keep ordinary framing, matching Connector/J; ODP 4.4.1.0 and direct OceanBase 4.4.2.2 do not advertise it; cannot currently combine with Use OB20. |
 | `Character Set` | utf8mb4 | SQL/ordinary parameters; non-default names enable cached charset trust. Results decode from each column's reported supported collation. See [input encoding and session limits](client-character-sets.md). |
-| `Use OB20` | false | Requests OB20 framing when negotiated by the server. |
-| `Enable Full Link Trace` | false | Requests server tracing; requires `Use OB20=true`. |
+| `Use OB20` | false | Requests OB20 framing when negotiated by the server; sends the ODP-required `__mysql_client_type=__ob_libobclient` attribute. |
+| `Enable Full Link Trace` | false | Requests server tracing; requires `Use OB20=true`. Verified through ODP 4.4.1.0 with `enable_full_link_trace=true`; direct observer remains unavailable. |
 | `Use Oracle Prepare Execute` | false | Enables Oracle procedures and output bindings; requires server version discovery and OceanBase >=2.2.76. |
 | `Use Lob Locators` | false | Enables Oracle locator LOBs. External reads and mutations also require PrepareExecute. |
 | `Allow Multi Statements` | false | Explicitly requests `CLIENT_MULTI_STATEMENTS` for text commands. Oracle named and MySQL positional scalar inputs use validated client literals, including MySQL JSON and DATE/DATETIME/TIMESTAMP/TIME and Oracle Urowid, NChar/NVarchar2 and DATE/TIMESTAMP/TIMESTAMP WITH TIME ZONE/TIMESTAMP WITH LOCAL TIME ZONE/INTERVAL YEAR TO MONTH/INTERVAL DAY TO SECOND. MySQL string binding requires stable parsing charsets and rejects dynamic execution/CALL/quoted SET identifiers. Binary Input streams use bounded pre-send hex encoding. Oracle named OBJECT/collection inputs with supported scalar leaves use exact quoted constructors and a shared byte budget, including nested values, NULL/empty collections and NULL scalar/collection elements. NULL OBJECT values inside collection subtrees are rejected because current server constructors lose their identity. Complex-input scripts cannot contain DDL. See [D-02 scope and evidence](obconnector-dotnet-missing-features-roadmap.md). Prepare, cursors, outputs, anonymous types, LOB/cursor members and unsupported collection/RAW/temporal text complex results remain unsupported; named OBJECT scalar and recursively named OBJECT text results use the preloaded descriptor grammar. PL collection input does not imply collection-column storage support. |
@@ -122,9 +122,10 @@ keeps only variables reported by SET. These trusted values feed subsequent timez
 handling; an empty reset SET response cannot retain a prior borrower's metadata. This internal setup
 does not classify the session as changed by user SQL. Existing user-state/resource discard rules remain.
 
-Local protocol tests and direct OceanBase4.4.2.2 Windows/.NET10/TLS-disabled pool tests cover the
-initializer; full resource/XA/concurrency isolation, OBProxy, trusted TLS, other versions and independent
-runtime acceptance remain open. See the [current capability baseline](obconnector-dotnet-completeness.md).
+Local protocol tests and direct OceanBase 4.4.2.2 Windows/.NET10 pool tests cover the initializer;
+single-node ODP OB20/trace and explicit-CA VerifyFull evidence are recorded separately. Full
+resource/XA/concurrency isolation, OS trust-store/mTLS, other versions and independent runtime
+acceptance remain open. See the [current capability baseline](obconnector-dotnet-completeness.md).
 
 Protocol features use the effective client/server capability intersection. OB20, tracing and LOB
 locators additionally require their negotiated OceanBase support and explicit options. PrepareExecute
@@ -1363,7 +1364,9 @@ The seven-byte outer header wraps an ordinary MySQL framed byte stream. A block 
 
 Writes use a 64 KiB buffer and send original bytes if compression would not shrink a block. Receive input/output buffers are limited by the protocol's 24-bit lengths (at most 0xffffff per block); the ordinary 64 MiB logical-packet cap still applies. The zlib layer uses the framework's raw DEFLATE `DeflateStream` with an internal zlib header, Adler-32 trailer and exact output-length validation; invalid zlib headers, dictionaries, checksums and output lengths fail closed. Because `DeflateStream` treats EOF as the end of DEFLATE and ignores trailing bytes, concatenated streams and a missing final block are not rejected separately; this matches MySqlConnector and MySql.Data. Async operations use async transport I/O; codec work itself is synchronous CPU work. No SQL is replayed.
 
-`Use Compression=true;Use OB20=true` currently fails validation before networking: compressed OB20 and proxy reroute are separate, unfinished capabilities. Local framework-zlib peers verify the standard compression path, including TLS and pooling/reset; real OceanBase/OBProxy and cross-platform compression acceptance remain open.
+`Use Compression=true;Use OB20=true` currently fails validation before networking: the driver implements uncompressed client-facing OB20 frames, while client-facing compressed OB20 and proxy reroute remain separate, unfinished capabilities. Local framework-zlib peers verify the standard compression path, including TLS and pooling/reset, but the deployed direct and ODP endpoints do not advertise `CLIENT_COMPRESS`, so only the ordinary-framing fallback is verified live.
+
+For ODP 4.4.1.0 with `server_protocol=OceanBase 2.0` and `compression_algorithm=zlib:6`, `Use OB20=true` sends the OB2.0 capability flag plus `__mysql_client_type=__ob_libobclient`, negotiates `Layer=ob20`, and lets ODP apply zlib:6 toward observer. On 2026-12-28 this was verified against OceanBase 4.4.2.2 in MySQL and Oracle modes for text, prepared statements and large results (300000 MySQL characters and 20000 Oracle characters). With `enable_full_link_trace=true` on ODP, both modes negotiated enabled modern full-link trace, emitted trace extra-info write frames after `SET ob_enable_show_trace=on`, and produced `oceanbase_dotnet` plus `ob_proxy` spans sharing a trace_id in ODP `obproxy_trace.log`. Direct-observer OB20/trace, OCP collector, Show Trace result-row presentation and client-facing compressed OB20 remain unverified or unsupported.
 
 ## TCP connection retry policy
 

@@ -172,6 +172,22 @@ The 2026-12-17 [single-node recheck](compatibility.md#oceanbase-4422-single-node
 observed `Layer=mysql` and `FullLinkTraceEnabled=false` in both modes when requesting OB20 with
 trace or standard compression. The ordinary SQL controls passed.
 
+On 2026-12-28, through the single-node ODP 4.4.1.0 listener with OB2.0 and backend zlib:6 enabled,
+both MySQL and Oracle profiles negotiated `Layer=ob20` after sending
+`__mysql_client_type=__ob_libobclient`. `Ob20Tests` passed text/prepared SQL with actual OB20
+framing, and large-result probes returned 300000 MySQL characters and 20000 Oracle characters
+intact. `CompressionTests` stayed on the ordinary-framing fallback because ODP did not advertise
+`CLIENT_COMPRESS`.
+
+After ODP was configured with `enable_full_link_trace=true` and restarted, the two trace profiles
+negotiated `Layer=ob20`, `FullLinkTraceRequested=true`, `FullLinkTraceEnabled=true` and
+`ModernTraceFormat=true`. With `SET ob_enable_show_trace=on`, three queries emitted OB20 write frames
+carrying trace extra-info, and ODP `obproxy_trace.log` recorded `oceanbase_dotnet` spans and
+`ob_proxy` spans sharing the same trace_id (the integration suite passed 6/6 across the four selected
+OB20 profiles). Direct-observer trace, OCP/collector export and presenting ODP show-trace extra-info
+as `SHOW TRACE` result rows remain unverified; the driver's `SHOW TRACE` call returned zero rows while
+obclient displayed the tree. Client-facing compressed OB20 remains an exclusion.
+
 Implementation entry points: [case execution](../tests/OceanBaseConnector.Acceptance/DatabaseCases.Ob20Trace.cs),
 [scalar capture](../tests/OceanBaseConnector.Acceptance/Ob20TraceCapture.cs).
 
