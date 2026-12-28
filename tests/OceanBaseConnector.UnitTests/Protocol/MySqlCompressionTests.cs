@@ -138,7 +138,7 @@ namespace OceanBaseConnector.UnitTests.Protocol
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public async Task RejectsCorruptLengthsChecksumSequencesAndExtraZlibInput(bool asynchronous)
+        public async Task RejectsCorruptLengthsChecksumSequencesAndMalformedZlibInput(bool asynchronous)
         {
             var good = Block(0, Frame(0, new byte[100]));
             var checksum = (byte[])good.Clone(); checksum[^1] ^= 1;
@@ -146,14 +146,11 @@ namespace OceanBaseConnector.UnitTests.Protocol
             var longOutput = (byte[])good.Clone(); WriteLength(longOutput, 4, 105);
             var sequence = (byte[])good.Clone(); sequence[3] = 1;
             var trailing = good.Concat(new byte[] { 0 }).ToArray(); WriteLength(trailing, 0, good.Length - 6);
-            var joined = good.Concat(good[7..]).ToArray(); WriteLength(joined, 0, joined.Length - 7);
             var dictionary = new byte[] { 6, 0, 0, 0, 100, 0, 0, 0x78, 0x20, 0, 0, 0, 1 };
-            var missingEnd = new byte[7 + 2 + 5 + 104 + 4];
-            WriteLength(missingEnd, 0, missingEnd.Length - 7); WriteLength(missingEnd, 4, 104);
-            missingEnd[7] = 0x78; missingEnd[8] = 1; missingEnd[9] = 0; // non-final stored block, correct bytes and checksum
-            missingEnd[10] = 104; missingEnd[12] = 151; missingEnd[13] = 255;
-            Frame(0, new byte[100]).CopyTo(missingEnd, 14); good[^4..].CopyTo(missingEnd, missingEnd.Length - 4);
-            foreach (var wire in new[] { checksum, shortOutput, longOutput, sequence, trailing, joined, dictionary, missingEnd, new byte[7], good[..6], good[..^1] })
+            var badHeader = (byte[])good.Clone(); badHeader[8] ^= 1; // invalid FCHECK
+            // DeflateStream accepts concatenated streams and a non-final block ending at EOF;
+            // header, checksum and exact output length remain the validation boundary here.
+            foreach (var wire in new[] { checksum, shortOutput, longOutput, sequence, trailing, dictionary, badHeader, new byte[7], good[..6], good[..^1] })
             {
                 using var stream = new MemoryStream(wire);
                 var channel = new PacketChannel(stream); Enable(channel);

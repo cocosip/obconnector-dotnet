@@ -8,7 +8,6 @@ The NuGet packages declare their runtime dependencies rather than embedding thos
 
 | Dependency | Version / target | License / source |
 | --- | --- | --- |
-| SharpZipLib | >=1.4.2 for all core assets, no upper bound | MIT, https://github.com/icsharpcode/SharpZipLib; public zlib Deflater/Inflater APIs for bounded compression and strict end/checksum validation |
 | System.Text.Encoding.CodePages | >=8.0.0 for Standard assets, no upper bound; modern assets use runtime support | MIT, https://github.com/dotnet/runtime; public CP1252/936/54936/932/950 encoding APIs with strict OceanBase result adapters and mapping corrections |
 | BouncyCastle.Cryptography | >=2.7.0 for all core assets, no upper bound | MIT, https://github.com/bcgit/bc-csharp; used through its public expanded-key Ed25519 API |
 | Microsoft.Extensions.Logging.Abstractions | Minimum 8.0.0 for both Standard assets and net8; 9.0.0 for net9; 10.0.0 for net10; no upper bounds | MIT, https://github.com/dotnet/runtime |
