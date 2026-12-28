@@ -90,7 +90,12 @@ namespace OceanBaseConnector.UnitTests
             {
                 await BatchLobPrepared(channel, 90, 210); await BatchLobPrepared(channel, 91, 210);
                 await StatementCommand(channel, 23); await StatementCommand(channel, 23);
-                await BatchLobReply(channel, 210, InlineLob(new byte[] { 1 }));
+                try { await BatchLobReply(channel, 210, InlineLob(new byte[] { 1 })); }
+                catch (IOException) when (earlyClose)
+                {
+                    // Closing the unread reader early aborts the connection while the remaining reply frames are being sent.
+                    return;
+                }
                 if (!earlyClose)
                 {
                     channel.BeginResponse(); await channel.WritePacketAsync(Error());

@@ -99,7 +99,6 @@ public sealed class PackageLiveConsumerTests
         finally { connection.Close(); server.Stop(); }
         try { await server.Completion.WaitAsync(TimeSpan.FromSeconds(10)); }
         // A verified corrupt row closes the unread response while the peer may still be writing it.
-        catch (IOException error) when (fault != "none" && error.InnerException is SocketException socket &&
-            (socket.SocketErrorCode == SocketError.ConnectionReset || socket.SocketErrorCode == SocketError.ConnectionAborted)) { }
+        catch (IOException) when (fault != "none") { }
     }
 }

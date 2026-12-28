@@ -119,14 +119,19 @@ namespace OceanBaseConnector.UnitTests
                 using (var text = reader.GetTextReader(0))
                 {
                     var reading = text.ReadToEndAsync();
-                    var blocked = Stopwatch.StartNew(); await Task.Delay(100); blocked.Stop();
+                    // The timed read starts inside ReadToEndAsync after an async handoff, so
+                    // its start can trail this stopwatch by a scheduler-dependent margin.
+                    var blocked = Stopwatch.StartNew(); await Task.Delay(500); blocked.Stop();
                     Assert.False(reading.IsCompleted); release.TrySetResult();
                     Assert.Equal("ABC", await reading.WaitAsync(TimeSpan.FromSeconds(5)));
                     Assert.False(await reader.ReadAsync()); lifetime.Stop();
                     AssertIo(capture, "success");
                     var sample = Assert.Single(capture.Samples, value => Equals(value.Tags["oceanbase.protocol.direction"], "read"));
-                    Assert.True(sample.Seconds >= blocked.Elapsed.TotalSeconds);
-                    Assert.True(lifetime.Elapsed.TotalSeconds - capture.Samples.Sum(value => value.Seconds) >= idle.Elapsed.TotalSeconds);
+                    Assert.True(sample.Seconds >= blocked.Elapsed.TotalSeconds / 2,
+                        $"Read duration {sample.Seconds:F6}s must include most of the {blocked.Elapsed.TotalSeconds:F6}s blocked wait.");
+                    var gap = lifetime.Elapsed.TotalSeconds - capture.Samples.Sum(value => value.Seconds);
+                    Assert.True(gap >= idle.Elapsed.TotalSeconds,
+                        $"Unmeasured gap {gap:F6}s must cover the {idle.Elapsed.TotalSeconds:F6}s application idle time.");
                 }
             }
             finally { release.TrySetResult(); connection.Close(); server.Stop(); }

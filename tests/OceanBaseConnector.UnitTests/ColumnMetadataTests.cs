@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -262,7 +263,14 @@ namespace OceanBaseConnector.UnitTests
             var server = Server(async channel =>
             {
                 await StatementCommand(channel, 3);
-                foreach (var packet in DirectoryPackets(true, false, nativeNumbers: true, sourceValues: values)) await channel.WritePacketAsync(packet);
+                try
+                {
+                    foreach (var packet in DirectoryPackets(true, false, nativeNumbers: true, sourceValues: values)) await channel.WritePacketAsync(packet);
+                }
+                catch (IOException)
+                {
+                    // The client rejects the fractional metadata row and closes while more rows are still in flight.
+                }
             });
             using var connection = new OceanBaseConnection(Configuration(server.Port));
             try
