@@ -1,6 +1,6 @@
 # Compatibility and Known Limitations
 
-Updated: 2026-12-17. This page records the limits of the current support claims; it does not repeat the development log.
+Updated: 2026-12-29. This page records the limits of the current support claims; it does not repeat the development log.
 Scope follows the [capability matrix](obconnector-dotnet-progress.md); verdicts follow the [acceptance criteria](acceptance-criteria.md).
 Accepted combinations, the environment in which they were observed, and the failures that remain open are listed in the tables below.
 The environment matrix summarizes historical evidence. The Oracle JSON and metadata probes and the MySQL sequence default probes below were run on 4.4.2.2.
@@ -136,7 +136,7 @@ and object cleanup only, not the extension acceptance or the incident root cause
 | Authentication plugin/KDC/credential service | native account direct connection and local client branches | Positive/negative non-native authentication, platform negotiation, actual rotation; Java plugin registration is not proof of an OB deployment |
 | OBProxy/ODP, real multi-node, OCP/TNS service | Single-node ODP 4.4.1.0 at `172.16.2.101:2883` negotiated OB20 in both modes with backend zlib:6; local routing checks cover client-side behavior | Real discovery service, multi-node/node/proxy failure, backend reset/migration; a single ODP node or relay is not HA |
 | Standard compression | Falls back per Java when CLIENT_COMPRESS is not declared, and succeeds; both direct and ODP endpoints do not advertise it | Actual compressed frames, corruption/cancel/proxy/TLS combinations |
-| OB20/trace | Through ODP 4.4.1.0, both modes negotiated Layer=ob20 after sending the client-type attribute; text, prepared and large results passed. With ODP `enable_full_link_trace=true` and `SET ob_enable_show_trace=on`, trace profiles negotiated enabled modern trace, sent trace extra-info write frames, and ODP `obproxy_trace.log` recorded `oceanbase_dotnet` and `ob_proxy` spans sharing a trace_id | Direct-observer OB20/trace, OCP collector, Show Trace result-row presentation (the driver path returned zero rows while obclient displayed the tree), and client-facing compressed OB20 remain unverified or unsupported |
+| OB20/trace | Through ODP 4.4.1.0, both modes negotiated Layer=ob20 after sending the client-type attribute; text, prepared and large results passed. With ODP `enable_full_link_trace=true` and `SET ob_enable_show_trace=on`, trace profiles negotiated enabled modern trace, sent trace extra-info write frames, and ODP `obproxy_trace.log` recorded `oceanbase_dotnet` and `ob_proxy` spans sharing a trace_id. On 2026-12-29 direct 2881 also negotiated Layer=ob20 and enabled modern trace in both modes with the same attribute (`Ob20Tests` 6/6 on direct OB20/trace profiles) | OCP collector, Show Trace result-row presentation (the driver path returned zero rows while obclient displayed the tree), and client-facing compressed OB20 remain unverified or unsupported |
 | .NET assets/platform | Historical 48/48 live-database record for the five assets and the public package selected by the actual Windows host | Non-Windows live database, full API/ORM; netstandard loaded through a host is not an independent runtime |
 
 ## Current server assumptions and development freeze
@@ -144,7 +144,7 @@ and object cleanup only, not the extension acceptance or the incident root cause
 The real-database profiles cover direct MySQL and Oracle tenants on OceanBase 4.4.2.2 and a single-node ODP 4.4.1.0
 listener (`172.16.2.101:2883`) configured with `server_protocol=OceanBase 2.0`, `compression_algorithm=zlib:6`,
 `enable_ob_protocol_v2_with_client=true` and `enable_full_link_trace=true`. The integration baseline uses TLS Disabled.
-The deployment also supports a separate TLS handshake and JDBC SQL probe. Multi-node/OCP/TNS, direct-observer OB20,
+The deployment also supports a separate TLS handshake and JDBC SQL probe. Multi-node/OCP/TNS,
 client-facing compressed OB20, actual `CLIENT_COMPRESS` frames, OCP/collector, Show Trace result-row presentation and
 non-native authentication/KDC profiles remain unavailable or unverified.
 
@@ -160,20 +160,33 @@ After enabling ODP `enable_full_link_trace=true` (persisted in `/opt/obproxy-sta
 ODP), both trace profiles negotiated `Layer=ob20` with `FullLinkTraceEnabled=true` and `ModernTraceFormat=true`. With
 `SET ob_enable_show_trace=on`, the integration test required outgoing OB20 frames carrying trace extra-info and
 observed them; ODP `obproxy_trace.log` contained `oceanbase_dotnet` driver spans and `ob_proxy` spans sharing a
-trace_id. OCP/collector deployment, direct-observer trace and presenting ODP show-trace extra-info as `SHOW TRACE`
-result rows remain untested or unimplemented.
+trace_id. On 2026-12-29 the direct listener at 2881 also negotiated `Layer=ob20` with enabled modern trace in both
+modes, and `Ob20Tests` passed 6/6 on direct OB20/trace profiles. OCP/collector deployment and presenting
+show-trace extra-info as `SHOW TRACE` result rows remain untested or unimplemented.
 
 On 2026-12-28, direct TLS `VerifyFull` with an explicit private-CA callback passed both modes and sync/async, including
 pooled close/reopen (`TlsValidationTests` 12/12 with negative wrong-name and untrusted-root cases). The CA was not
 installed in the Windows trust store, and no `REQUIRE X509` account or client certificate was configured; OS trust
 store, mTLS, revocation/rotation and `netstandard` runtime TLS remain open.
 
+On 2026-12-29, re-validation against the same deployment found and fixed three ODP interoperability gaps:
+ODP answers `COM_PING` with a bare zero-status OK and marks some OB20 responses with the informational
+`TXN_FREE_ROUTE` flag (`0x20`). The driver no longer treats either as a broken session, so idle pooled sessions
+reuse the same physical session through ODP (`IdentityGateTests`, `PoolConfigurationTests`, `PoolReaderLeaseTests`,
+`PoolIsolationTests` and `PoolStressTests` passed 32/32 on the four ODP profiles; an open/close probe ran 200
+cycles per profile with zero new sessions and zero discards). ODP also sets the OB20 `LAST` flag on each frame
+flushed for an Oracle PrepareExecute multi-result response; the driver now lets the MySQL response terminator
+bound the exchange, so an early LAST within the same response no longer breaks the connection.
+`RefCursorTests` and the related pool resource-isolation cursor case passed 21/21 in three consecutive runs, and
+a 100-iteration REF CURSOR loop probe passed. Standard `CLIENT_COMPRESS` remains fallback, OCP collector
+and Show Trace result rows remain open.
+
 Therefore development and fixes for the following items are frozen until the corresponding real server endpoints, versions, and positive/negative acceptance data are provided:
 
 | Item | Current evidence | Development decision |
 | --- | --- | --- |
 | TLS/mTLS/enterprise CA/revocation/rotation | Direct endpoint supports TLS. On 2026-12-23, `.NET` TLS Mode=Required passed; on 2026-12-28, VerifyFull with an explicit CA callback passed both modes sync/async and pooled reopen, with wrong-name and untrusted-root negatives rejected | Keep OS trust-store VerifyFull, mTLS, revocation and rotation as opt-in deployment acceptance; do not treat Required or a callback pass as OS trust-store identity verification |
-| OB20/trace/standard compression | ODP 4.4.1.0 with OceanBase 4.4.2.2: both modes negotiated `Layer=ob20` with backend zlib:6 and passed OB20 text/prepared/large-result checks; full-link trace negotiated enabled modern trace, emitted trace extra-info frames and reached ODP trace logs; standard compression remains fallback because neither endpoint advertises `CLIENT_COMPRESS` | Keep fallback as the deployed standard-compression behavior; direct-observer OB20/trace, OCP collector, Show Trace result rows and client-facing compressed OB20 remain deployment-gated |
+| OB20/trace/standard compression | ODP 4.4.1.0 with OceanBase 4.4.2.2: both modes negotiated `Layer=ob20` with backend zlib:6 and passed OB20 text/prepared/large-result checks; full-link trace negotiated enabled modern trace, emitted trace extra-info frames and reached ODP trace logs. On 2026-12-29 direct 2881 also negotiated `Layer=ob20` and modern trace in both modes (`Ob20Tests` 6/6 on direct profiles); standard compression remains fallback because neither endpoint advertises `CLIENT_COMPRESS` | Keep fallback as the deployed standard-compression behavior; OCP collector, Show Trace result rows and client-facing compressed OB20 remain deployment-gated |
 | OBProxy/ODP/multi-node/OCP/TNS/backend migration | Single-node ODP 4.4.1.0 verifies OB20 with backend zlib:6; no discovery, multi-node or failover profile; the local relay verifies client routing only | Keep HA, discovery, backend reset/migration and OCP/TNS deployment-gated; a single ODP node is not upgraded to HA conclusions |
 | Non-native authentication, KDC, credential rotation | Currently only native account direct connections; no plugin/KDC endpoint is provided | Not developed for now; the existence of the Java SPI does not count as an OceanBase deployment capability |
 | Additional character sets | D-07e added CP850/HP8/MacRoman and SWE7 results; D-07f/g/h added strict CP932/UJIS/EUCJPMS mappings and the specified success subsets | Only per-item evidenced success subsets are closed; the Java-matched failures of ordinary Oracle SJIS/Big5/EUCKR/CP932/UJIS/EUCJPMS are retained, and other deployments stay frozen |

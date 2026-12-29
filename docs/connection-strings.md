@@ -165,7 +165,7 @@ still be reopened and pooled. Reusing an already authenticated pooled session pe
 | Keyword | Default | Meaning |
 | --- | --- | --- |
 | `Use OB20` | `false` | Requests OB20 framing after server negotiation. Verified through ODP 4.4.1.0 in both modes; ODP handles zlib:6 compression toward observer. |
-| `Enable Full Link Trace` | `false` | Requests server full-link tracing over OB20; requires `Use OB20=true`. Verified through ODP 4.4.1.0 with `enable_full_link_trace=true`; direct observer remains unavailable. |
+| `Enable Full Link Trace` | `false` | Requests server full-link tracing over OB20; requires `Use OB20=true`. Verified through ODP 4.4.1.0 with `enable_full_link_trace=true`, and directly on 2881 with the client-type attribute; modern trace format is negotiated in both cases. |
 | `Use Compression` | `false` | Requests the standard MySQL zlib compression protocol (`CLIENT_COMPRESS`). ODP 4.4.1.0 and direct OceanBase 4.4.2.2 do not advertise it, so those connections keep ordinary framing; cannot be combined with `Use OB20=true`. |
 | `Allow Multi Statements` | `false` | Opts MySQL text execution into multiple statements per command. |
 | `Allow Local Infile` | `false` | Accepts server-requested `LOCAL INFILE` and asks `OceanBaseConnection.LocalInfileStreamFactory` for the stream. The driver never opens the server-provided file name itself. |

@@ -173,7 +173,12 @@ namespace OceanBaseConnector.Internal.Protocol
 
         private void BeforeReadFrame()
         {
-            if (!_pending || _writing || _last) throw new ProtocolException("Unexpected data past the OB20 response boundary.");
+            if (!_pending || _writing) throw new ProtocolException("Unexpected data past the OB20 response boundary.");
+            // ODP 4.4.1.0 marks LAST on each frame flushed for an Oracle multi-result
+            // response (observed with PrepareExecute REF CURSOR output). The MySQL
+            // response terminator stays authoritative: when the parser still needs
+            // bytes, a later frame of the same request may follow an early LAST.
+            if (_last) _last = false;
             if (++_frames > 1_000_000) throw new ProtocolException("OB20 response frame limit exceeded.");
         }
 
@@ -181,7 +186,10 @@ namespace OceanBaseConnector.Internal.Protocol
         {
             _diagnostics.Ob20Frame("read", _header, _sequence);
             var header = Ob20Packet.ParseHeader(_header, _connectionId, _requestId, _sequence);
-            if ((header.Flags & ~11u) != 0) throw new ProtocolException("Unsupported OB20 response flags, including proxy reroute.");
+            // TXN_FREE_ROUTE is an informational ODP hint (no client action needed);
+            // route-switch flags stay rejected because reroute is outside the scope.
+            var supported = Ob20Packet.ExtraInfoFlag | Ob20Packet.LastPacketFlag | 8u | Ob20Packet.TxnFreeRouteFlag;
+            if ((header.Flags & ~supported) != 0) throw new ProtocolException("Unsupported OB20 response flags, including proxy reroute.");
             _sequence = (byte)((_sequence + 1) & 255);
             _remaining = header.PayloadLength; _crc = 0; _readStarted = true;
             _last = (header.Flags & Ob20Packet.LastPacketFlag) != 0;

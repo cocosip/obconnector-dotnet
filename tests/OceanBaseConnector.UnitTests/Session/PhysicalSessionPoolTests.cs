@@ -423,7 +423,7 @@ namespace OceanBaseConnector.UnitTests.Session
         }
 
         [Fact]
-        public async Task ProbeWithoutAutocommitStatusBreaksSession()
+        public async Task ProbeAcceptsProxyBareOkWithoutStatusFlags()
         {
             var server = LoopbackServer.Start(async client =>
             {
@@ -434,6 +434,34 @@ namespace OceanBaseConnector.UnitTests.Session
                 await ServerIdentity.ReplyAsync(channel, oracle: false);
                 Assert.Equal(new byte[] { 0x0e }, await channel.ReadPacketAsync());
                 await channel.WritePacketAsync(new byte[] { 0, 0, 0, 0, 0, 0, 0 });
+            });
+            var options = new OceanBaseConnectionStringBuilder
+            {
+                Server = "127.0.0.1", Port = server.Port, UserId = "u", Password = "p",
+                TlsMode = OceanBaseTlsMode.Disabled, ConnectionTimeout = 5, Pooling = true,
+            }.Build();
+            using var pool = new PhysicalSessionPool();
+            var session = pool.Rent(options, null, new EndpointSelector(), out _);
+            await session.OpenAsync();
+            await session.ProbeAsync(new ConnectionLog(null), 5);
+            Assert.Equal(SessionState.Open, session.State);
+            session.Dispose();
+            server.Stop();
+            await server.Completion.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+
+        [Fact]
+        public async Task ProbeWithReportedStatusMissingAutocommitBreaksSession()
+        {
+            var server = LoopbackServer.Start(async client =>
+            {
+                var channel = new PacketChannel(client.GetStream());
+                await channel.WritePacketAsync(ProtocolFixture.Load("initial-handshake-oceanbase").Payload);
+                await channel.ReadPacketAsync();
+                await channel.WritePacketAsync(new byte[] { 0, 0, 0, 2, 0, 0, 0 });
+                await ServerIdentity.ReplyAsync(channel, oracle: false);
+                Assert.Equal(new byte[] { 0x0e }, await channel.ReadPacketAsync());
+                await channel.WritePacketAsync(new byte[] { 0, 0, 0, 0x20, 0, 0, 0 });
             });
             var options = new OceanBaseConnectionStringBuilder
             {

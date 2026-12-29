@@ -15,12 +15,13 @@ implementation limits and evidence live in the maintained documents below.
   REF CURSOR, LOB locators, OBJECT/collection values and array binding, and explicit XA.
 - **Live evidence is narrow**: direct OceanBase 4.4.2.2 endpoints and single-node ODP 4.4.1.0 on Windows,
   selected subsets only, with `TLS Mode=Disabled` as the baseline, `TLS Mode=Required` reconnects/pooling
-  verified after 0.5.1, and VerifyFull chain/hostname validation verified with an explicit CA callback.
+  verified after 0.5.1, VerifyFull chain/hostname validation verified with an explicit CA callback, and
+  OB20 framing with enabled modern full-link trace verified on both direct 2881 and ODP (backend zlib:6).
   Every deployment claim must name `server version + tenant mode + direct/ODP + protocol + TLS/auth +
   client OS/runtime + options`.
 - **Cannot be fully verified in the current environment** (recorded, not treated as unsupported): real
   OS trust-store VerifyFull/mTLS and enterprise CA/revocation/rotation, OCP collector/Show Trace result
-  rows, direct-observer OB20, client-facing compressed OB20, multi-node ODP/OCP/TNS discovery, non-native
+  rows, client-facing compressed OB20, multi-node ODP/OCP/TNS discovery, non-native
   authentication/KDC, real Linux/macOS runtime matrices, and long-running stability or node-failure
   scenarios. The gap matrix keeps these as blockers with the exact evidence needed to close them.
 - **Known server-side limitations** are listed individually so they stay visible without being counted as
@@ -31,6 +32,7 @@ implementation limits and evidence live in the maintained documents below.
 | Document | Purpose |
 | --- | --- |
 | [CI/CD and releases](ci-cd.md) | Workflow triggers, jobs, release notes generation, package verification and publishing |
+| [0.6.0 release notes](release-notes/0.6.0.md) | OB20 through ODP, full-link trace, ODP pooling and multi-result framing fixes, compression dependency removal and validation scope. |
 | [0.5.1 release notes](release-notes/0.5.1.md) | TLS reconnect fix, strict input validation, mixed LOB constructor support and validation scope. |
 | [0.5.0 release and migration notes](release-notes/0.5.0.md) | Connection-string and enum changes, upgrade steps and validation scope. |
 | [Feature and capability matrix](obconnector-dotnet-progress.md) | What the SDK must provide, MySQL/Oracle differences, option/type/direction boundaries and current implementation. |

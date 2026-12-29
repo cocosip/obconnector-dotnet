@@ -495,9 +495,14 @@ namespace OceanBaseConnector.Internal.Session
                     ? await exchange.ReceiveAsync(cancellationToken).ConfigureAwait(false)
                     : exchange.Receive();
                 var ok = OkPacket.Parse(packet, exchange.Capabilities);
+                // ODP answers COM_PING locally with a bare OK and zero status flags, so a
+                // status-less probe confirms liveness only. Autocommit is enforced by the
+                // Open identity probe and by ResetCore on every pooled return; any status
+                // the server does report must still show clean autocommit/idle state.
                 if (ok.AffectedRows != 0 || ok.LastInsertId != 0 ||
                     (ok.StatusFlags & (ServerStatusFlags.MoreResultsExists | ServerStatusFlags.InTransaction)) != 0 ||
-                    (Info?.Mode == OceanBaseCompatibilityMode.MySql && (ok.StatusFlags & ServerStatusFlags.Autocommit) == 0))
+                    (Info?.Mode == OceanBaseCompatibilityMode.MySql && ok.StatusFlags != ServerStatusFlags.None &&
+                     (ok.StatusFlags & ServerStatusFlags.Autocommit) == 0))
                     throw new ProtocolException("The session probe response was invalid.");
                 exchange.ObserveSessionState(ok);
                 exchange.Complete();

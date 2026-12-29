@@ -184,9 +184,19 @@ negotiated `Layer=ob20`, `FullLinkTraceRequested=true`, `FullLinkTraceEnabled=tr
 `ModernTraceFormat=true`. With `SET ob_enable_show_trace=on`, three queries emitted OB20 write frames
 carrying trace extra-info, and ODP `obproxy_trace.log` recorded `oceanbase_dotnet` spans and
 `ob_proxy` spans sharing the same trace_id (the integration suite passed 6/6 across the four selected
-OB20 profiles). Direct-observer trace, OCP/collector export and presenting ODP show-trace extra-info
-as `SHOW TRACE` result rows remain unverified; the driver's `SHOW TRACE` call returned zero rows while
-obclient displayed the tree. Client-facing compressed OB20 remains an exclusion.
+OB20 profiles). On 2026-12-29 direct 2881 also negotiated `Layer=ob20` with enabled modern trace in both
+modes, and `Ob20Tests` passed 6/6 on direct OB20/trace profiles. OCP/collector export and presenting
+show-trace extra-info as `SHOW TRACE` result rows remain unverified; the driver's `SHOW TRACE` call returned
+zero rows while obclient displayed the tree. Client-facing compressed OB20 remains an exclusion.
+
+On 2026-12-29 the same deployment exposed two ODP response shapes that the driver now tolerates:
+`COM_PING` answers with a seven-byte all-zero OK, and responses can carry the informational
+`TXN_FREE_ROUTE` OB20 flag (`0x20`). Both are accepted; autocommit is still validated at Open and at
+COM_RESET_CONNECTION on every pooled return. Route-switch flags (`0x04`, `0x40`) remain rejected.
+ODP also marks `LAST` on each frame of a multi-frame Oracle PrepareExecute multi-result response; the
+driver resets an earlier `LAST` when the MySQL response parser still needs bytes, and `CompleteResponse`
+keeps validating the final MySQL response boundary. The frame table below records the flags observed
+for each frame.
 
 Implementation entry points: [case execution](../tests/OceanBaseConnector.Acceptance/DatabaseCases.Ob20Trace.cs),
 [scalar capture](../tests/OceanBaseConnector.Acceptance/Ob20TraceCapture.cs).

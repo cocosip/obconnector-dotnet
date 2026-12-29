@@ -9,6 +9,7 @@ namespace OceanBaseConnector.Internal.Protocol
         public const int MaxPayloadLength = 0xffffff - 28;
         public const uint ExtraInfoFlag = 1;
         public const uint LastPacketFlag = 2;
+        public const uint TxnFreeRouteFlag = 0x20;
 
         private Ob20Packet(HeaderInfo header, ArraySegment<byte> extraInfo, ArraySegment<byte> payload)
         { Header = header; ExtraInfo = extraInfo; Payload = payload; }

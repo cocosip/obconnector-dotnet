@@ -10,10 +10,10 @@ It does not promise complete native MySQL or Oracle driver compatibility.
 
 The driver is experimental. Live evidence covers selected OceanBase 4.4.2.2 cases on Windows,
 including direct MySQL/Oracle tenants with VerifyFull chain/hostname validation through an explicit
-CA, and ODP 4.4.1.0 OB20 framing with backend zlib:6 plus full-link trace spans. Oracle
-server/permission/shape failures remain recorded; OS trust-store VerifyFull/mTLS, collector/Show
-Trace result rows, client-facing compressed OB20, standard CLIENT_COMPRESS frames, multi-node
-ODP/HA, other versions and full platform/load matrices remain open.
+CA, and OB20 framing plus enabled modern full-link trace on both direct 2881 and ODP 4.4.1.0
+(backend zlib:6). Oracle server/permission/shape failures remain recorded; OS trust-store
+VerifyFull/mTLS, collector/Show Trace result rows, client-facing compressed OB20, standard
+CLIENT_COMPRESS frames, multi-node ODP/HA, other versions and full platform/load matrices remain open.
 
 Start with the [documentation index](docs/README.md):
 

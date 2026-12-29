@@ -98,6 +98,36 @@ namespace OceanBaseConnector.UnitTests.Protocol
             Assert.Throws<InvalidOperationException>(() => stream.BeginRequest());
         }
 
+        [Theory]
+        [InlineData(false)] [InlineData(true)]
+        public async Task Ob20StreamAcceptsInformationalTxnFreeRouteFlag(bool async)
+        {
+            var data = Ob20Packet.Build(7, 0, 1, new byte[] { 42, 43 },
+                flags: Ob20Packet.LastPacketFlag | Ob20Packet.TxnFreeRouteFlag);
+            using var wire = new Wire(data); using var stream = new Ob20Stream(wire, 7);
+            stream.BeginRequest(); await Write(stream, new byte[] { 3 }, async); await Finish(stream, async);
+            var buffer = new byte[2];
+            Assert.Equal(2, await Read(stream, buffer, async));
+            Assert.Equal(new byte[] { 42, 43 }, buffer);
+            stream.CompleteResponse();
+        }
+
+        [Theory]
+        [InlineData(false)] [InlineData(true)]
+        public async Task Ob20StreamContinuesAfterEarlyLastWhenMoreBytesAreNeeded(bool async)
+        {
+            var data = Ob20Packet.Build(7, 0, 1, new byte[] { 42, 43 }, flags: Ob20Packet.LastPacketFlag)
+                .Concat(Ob20Packet.Build(7, 0, 2, new byte[] { 44, 45 }, flags: Ob20Packet.LastPacketFlag)).ToArray();
+            using var wire = new Wire(data); using var stream = new Ob20Stream(wire, 7);
+            stream.BeginRequest(); await Write(stream, new byte[] { 3 }, async); await Finish(stream, async);
+            var first = new byte[2]; var second = new byte[2];
+            Assert.Equal(2, await Read(stream, first, async));
+            Assert.Equal(2, await Read(stream, second, async));
+            Assert.Equal(new byte[] { 42, 43 }, first);
+            Assert.Equal(new byte[] { 44, 45 }, second);
+            stream.CompleteResponse();
+        }
+
         [Fact]
         public async Task Ob20StreamHonorsCanceledReadsWithoutConsumingBytes()
         {
