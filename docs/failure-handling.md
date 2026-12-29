@@ -260,8 +260,9 @@ control plus six cases), zero failures/skips/cleanup failures, no objects create
 This covers controlled client routes to one upstream. Actual independent cluster nodes, discovery
 services/TNS/OCP refresh, proxy backend identity/reroute, DNS IP changes, authentication or TLS failures,
 active-session failover, transaction reconciliation/replay, other versions, platforms/runtimes and
-sustained workload remain open. Two unconditional deferred
-placeholders remain: TLS/authentication and OB20/trace negotiation.
+sustained workload remain open. One unconditional deferred
+placeholder remains: TLS/authentication (`matrix.tls-authentication`). OB20/trace negotiation has
+explicit opt-in profiles described in [diagnostics](diagnostics.md#ob20-trace).
 
 <a id="xa-recovery"></a>
 

@@ -1,6 +1,6 @@
 # OceanBase .NET Missing-Feature Development List
 
-Updated 2026-12-17. The [single-node recheck](compatibility.md#oceanbase-4422-single-node-recheck) records the new direct deployment results and Connector/J 2.4.14 comparisons. [Scope decisions](#scope-decisions) pins the official documentation, protocol and source evidence. The checklist answers three questions.
+Updated 2026-12-29. The [single-node recheck](compatibility.md#oceanbase-4422-single-node-recheck) records the new direct deployment results and Connector/J 2.4.14 comparisons. [Scope decisions](#scope-decisions) pins the official documentation, protocol and source evidence. The checklist answers three questions.
 
 1. Which capabilities have OceanBase official, protocol, or live-database evidence, and which versions and tenant modes apply;
 2. Whether the OceanBase server has the corresponding capability, or the current environment lacks the prerequisite;

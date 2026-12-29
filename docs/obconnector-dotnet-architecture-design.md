@@ -55,7 +55,7 @@ Use `OceanBaseConnectionStringBuilder` to construct connection strings. Unknown 
 | `Server` / `Port` | Required server / 2881 | Server addresses; omitted candidate ports inherit `Port`. |
 | `User ID` / `Password` | Empty | Database credentials. |
 | `Database` | Empty | Initial database. `ChangeDatabase` is available in MySQL mode only. |
-| `Connection Timeout` | 15 seconds | Total budget for address discovery, connection, TLS, authentication and identity confirmation. |
+| `Connection Timeout` | 15 seconds | Seconds for one physical connection attempt (TCP, TLS, authentication and identity). With a credential provider, a positive Connect Retry Count or a custom resolver on a pooled connection, it also bounds the whole logical Open, including discovery, pool wait, prewarming and handshakes. Must be >= 0. |
 | `Connect Retry Count` | 0 | Additional complete TCP candidate rounds, 0..10; zero preserves one-pass behavior. See [retry contract](#tcp-connection-retry-policy). |
 | `Connect Retry Interval` | 1 second | Fixed wait between failed candidate rounds, 1..60; validated even with count zero. |
 | `Host Recheck Seconds` | 0 seconds | TCP failure hint lifetime, 0..3600; zero disables. Recent failures move after other candidates without excluding any address. See [contract](#endpoint-tcp-health-cache). |
@@ -66,6 +66,9 @@ Use `OceanBaseConnectionStringBuilder` to construct connection strings. Unknown 
 | `TLS Server Name` | Endpoint hostname | Overrides the TLS certificate name. |
 | `Check Certificate Revocation` | false | Enables platform certificate revocation checks during TLS. |
 | `Persist Security Info` | false | Retains credentials in opened-connection and data-source connection strings when true. |
+| `Server RSA Public Key` | Empty | Trusted RSA `SubjectPublicKeyInfo` PEM (at most 16 KiB) used for SHA-2 authentication without verified TLS; treated as a secret. |
+| `Allow Public Key Retrieval` | false | Allows unauthenticated server RSA key retrieval for SHA-2 authentication when there is no verified TLS or pinned key. |
+| `Service Principal Name` | Empty | Optional Kerberos service principal overriding the server GSSAPI challenge; used by `auth_gssapi_client` on .NET 8/9/10 assets. |
 | `Load Balance` | `Sequential` | `RoundRobin` rotates the first candidate on each Open. |
 | `Pooling` | false | Reuses physical sessions with protocol reset, capacity/wait controls, minimum-pool prewarming and idle/total lifetime reaping; recognized user session-state or temporary-object statements discard the session on close. |
 | `Min Pool Size` | 0 | Ensures at least this many physical sessions before a borrow; an explicit discovery cap0 skips replenishment and permits valid idle reuse. Otherwise a failed warmup rolls back sessions created by that attempt only while they remain idle; concurrent borrowers retain ownership. |
@@ -76,7 +79,7 @@ Use `OceanBaseConnectionStringBuilder` to construct connection strings. Unknown 
 | `Statement Cache Size` | 0 | Idle server-prepared statements retained per physical session, 0..1024; zero disables sharing across commands. |
 | `Use Compression` | false | Requests standard MySQL zlib compression. Servers without `CLIENT_COMPRESS` keep ordinary framing, matching Connector/J; ODP 4.4.1.0 and direct OceanBase 4.4.2.2 do not advertise it; cannot currently combine with Use OB20. |
 | `Character Set` | utf8mb4 | SQL/ordinary parameters; non-default names enable cached charset trust. Results decode from each column's reported supported collation. See [input encoding and session limits](client-character-sets.md). |
-| `Use OB20` | false | Requests OB20 framing when negotiated by the server; sends the ODP-required `__mysql_client_type=__ob_libobclient` attribute. |
+| `Use OB20` | false | Requests OB20 framing when negotiated by the server; sends the ODP-required `__mysql_client_type=__ob_libobclient` attribute. Verified on direct OceanBase 4.4.2.2 and ODP 4.4.1.0 in both modes. |
 | `Enable Full Link Trace` | false | Requests server tracing; requires `Use OB20=true`. Verified through ODP 4.4.1.0 with `enable_full_link_trace=true` and directly on 2881; both negotiate enabled modern trace. |
 | `Use Oracle Prepare Execute` | false | Enables Oracle procedures and output bindings; requires server version discovery and OceanBase >=2.2.76. |
 | `Use Lob Locators` | false | Enables Oracle locator LOBs. External reads and mutations also require PrepareExecute. |

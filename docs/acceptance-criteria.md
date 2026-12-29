@@ -1,6 +1,6 @@
 # Acceptance Criteria
 
-Version: 2026-10-29. Used together with the [feature matrix](obconnector-dotnet-progress.md) and the [gap matrix](obconnector-dotnet-completeness.md).
+Version: 2026-12-29. Used together with the [feature matrix](obconnector-dotnet-progress.md) and the [gap matrix](obconnector-dotnet-completeness.md).
 Acceptance targets a feature's behavior on a **specified deployment combination**, not "a successful connection" or "a large number of tests".
 
 Only database/protocol capabilities or ADO.NET behaviors already included in the .NET target are accepted; Java/JDBC-exclusive interfaces, JVM integration
@@ -54,7 +54,7 @@ Evidence accumulates layer by layer and cannot substitute across layers:
 | T01–T12/T19/T20 | Type inference/explicit input, NULL, boundaries/overflow, exact values, column identity, independent read after storage, text and binary results, encoding bad bytes | types and the corresponding Integration type/character-set groups; must not merely SELECT parameters or look only at column names |
 | T13–T15 | named/anonymous, input/output, ordinary column/PL, nested/NULL covered separately; real large LOB reads/writes/invalidations/DDL/reset/old resources | lob/complex/oracle; Integration Oracle/Connections resource specials |
 | X01–X04/Q22 | Commit/rollback visibility on an independent connection, savepoints, DDL boundaries, XA recover/rollback before the decision is persisted and recovery after it is persisted; unknown outcomes checked independently with no replay | transactions/xa/faults; Integration Transactions/Xa/Faults and ambient specials |
-| P01–P05 | Actual negotiation and bidirectional frames, fragmentation/sequence/checksum/truncation/cancellation, rejected combinations; trace server control and export kept separate | diagnostics and ob20TraceProfile; real compression/OB20 currently open under E10 |
+| P01–P05 | Actual negotiation and bidirectional frames, fragmentation/sequence/checksum/truncation/cancellation, rejected combinations; trace server control and export kept separate | diagnostics and ob20TraceProfile; OB20 and enabled modern trace are verified on direct 2881 and ODP 4.4.1.0; standard `CLIENT_COMPRESS` frames and client-facing compressed OB20 remain open under E10 |
 | M01–M03 | Permission/catalog accuracy, unauthorized errors not fabricated; no sensitive labels/high cardinality; listener unload/overhead/lifetime | schema/diagnostics; corresponding Unit/Consumer/Integration |
 | R01 | Five-asset build, baseline free of modern API leakage, actual runtime package consumption; Windows can cross-publish Linux; corresponding real-machine records are required only when Linux real-machine runtime behavior is declared | eng/Verify-Packages.ps1, Consumer; -VerifyLive verified separately |
 
@@ -73,7 +73,7 @@ The following is the minimum check baseline set by this review; it is not a pass
 | Basic profile | Both modes direct, standard protocol, UTF8 baseline; current TLS Disabled results are labeled experimental-environment only and cannot cover the default VerifyFull |
 | Feature profile | The corresponding profile must be enabled for declared support of prepare/locator/pool/cache/batch/LOCAL INFILE etc.; not enabling it proves only the default path |
 | Runtime | Each declared OS/runtime is executed separately; each of the five assets has a build and a public package consumer. netstandard2.0/2.1 must record the actual host, and modern assets must each record net8/9/10; Framework consumption records the Windows CLR version separately |
-| Security/proxy | If TLS/mTLS, ODP, or OB20/trace/compression availability is declared, the corresponding real endpoints must be added, with zero failures and no skips due to missing configuration. The single-node ODP 4.4.1.0 profile covers OB20 framing with backend zlib:6 and enabled modern full-link trace; explicit-CA VerifyFull covers trusted-chain/hostname positives and negatives. OS trust-store/mTLS, collector/Show Trace result rows, standard CLIENT_COMPRESS, client-facing compressed OB20 and multi-node ODP remain open gates |
+| Security/proxy | If TLS/mTLS, ODP, or OB20/trace/compression availability is declared, the corresponding real endpoints must be added, with zero failures and no skips due to missing configuration. The single-node ODP 4.4.1.0 profile and direct 2881 cover OB20 framing (ODP backend zlib:6) and enabled modern full-link trace; explicit-CA VerifyFull covers trusted-chain/hostname positives and negatives. OS trust-store/mTLS, collector/Show Trace result rows, standard CLIENT_COMPRESS, client-facing compressed OB20 and multi-node ODP remain open gates |
 | Mode/direction | Applicable sync/async, text/server-prepare, input/output, ordinary column/PL, NULL/boundary pass separately; fallback/multi-statement cannot substitute for ordinary prepare |
 | Feature result | Integration groups involved in the proposed release claim have zero failures, every enabled Acceptance case passes, and cleanup has zero failures; undeclared integration groups may be deferred, must be listed separately, and do not count as code-development failure |
 
@@ -114,6 +114,6 @@ networkFaultProfile, topologyFaultProfile, xaCrashProfile, ob20TraceProfile, loc
 - Completing a module requires consistent implementation/tests/documentation and no unresolved material review issues; completing the whole SDK additionally requires all modes/deployments/versions/platforms covered by the support claim to be fully closed.
 - Performance optimization requires a baseline and result on the same hardware/data/concurrency/protocol, recording throughput/percentile latency/resources/failure rate. Without measurement, no speedup may be claimed.
 
-SecurityTests is independent of the main slnx/default CI. The direct TLS 1.3 and JDBC SQL probes leave .NET TLS acceptance pending. See the [single-node recheck](compatibility.md#oceanbase-4422-single-node-recheck).
+SecurityTests is independent of the main slnx/default CI. The direct endpoint negotiated TLS 1.3; .NET TLS Mode=Required reconnects/pooling and explicit-CA VerifyFull chain/hostname positives with wrong-name/untrusted-root negatives passed. OS trust-store VerifyFull, mTLS, revocation/rotation and `netstandard` asset TLS remain pending. See the [single-node recheck](compatibility.md#oceanbase-4422-single-node-recheck).
 The current Windows/Linux CI configuration proves only the build/default regression it actually executes; the tag consumer/Windows package gate is not equivalent to a live database on other platforms.
 Historically failed items are in [compatibility](compatibility.md); this review did not close them by rewriting acceptance criteria.

@@ -1,6 +1,6 @@
 # Missing-feature and verification matrix
 
-Updated 2026-12-17. The convergence baseline is `7b8ca6b`. See the [single-node recheck](compatibility.md#oceanbase-4422-single-node-recheck) for the current 4.4.2.2 results.
+Updated 2026-12-29. The convergence baseline is `7b8ca6b`. See the [single-node recheck](compatibility.md#oceanbase-4422-single-node-recheck) for the current 4.4.2.2 results.
 Capability scope is in the [feature matrix](obconnector-dotnet-progress.md); sources are in [scope decisions](obconnector-dotnet-missing-features-roadmap.md#scope-decisions);
 implementation steps, historical tests, and commit evidence are maintained uniformly in the [development checklist](obconnector-dotnet-missing-features-roadmap.md).
 This document organizes scope and tasks. The compatibility record describes the test selection and evidence.

@@ -156,17 +156,17 @@ Successfully consuming query results verifies the response body/checksum path; r
 not prove the body is valid, and written frames do not prove the server received them. Trace write frames
 prove the local send path accepted the data, not that a collector received it, that the server keeps
 sampling, that the full link is exported, that real OBProxy is compatible, or that performance budgets are
-met. The TLS/auth matrix remains a separate placeholder; this module does not implement OB20
-compression/reroute.
+met. The acceptance console's TLS/auth matrix remains a separate deferred placeholder; this module
+does not implement OB20 compression/reroute.
 
-Current real-environment results: on the direct OceanBase 4.4.2.2 MySQL/Oracle tenants, Windows/.NET
+Earlier baseline on 2026-12-17: on the direct OceanBase 4.4.2.2 MySQL/Oracle tenants, Windows/.NET
 10.0.14, TLS Disabled, the `declined-ob20` sync/async cases were run; both modes passed the connection
 control and the two profile cases (6 passed, 0 failed each, other cases skipped per configuration). Both
-modes' `ob20` profile failed as expected, with diagnostics showing OB20 was requested but the actual
-`Layer=mysql`; therefore that environment provides no actual OB20 frames or trace sending policy. The
-client keeps the explicit failure and does not disguise the server's rejection as OB20 success. This
-result proves only the real path of the ordinary MySQL fallback and cannot prove OB20/trace, OBProxy, or
-collector compatibility.
+modes' `ob20` profile failed, with diagnostics showing OB20 was requested but the actual `Layer=mysql`;
+at that point the environment provided no actual OB20 frames or trace sending policy. The client kept
+the explicit failure instead of disguising the server's rejection as OB20 success. The 2026-12-28 ODP
+and 2026-12-29 direct results below supersede that earlier capability finding after the client-type
+identification change.
 
 The 2026-12-17 [single-node recheck](compatibility.md#oceanbase-4422-single-node-recheck) also
 observed `Layer=mysql` and `FullLinkTraceEnabled=false` in both modes when requesting OB20 with

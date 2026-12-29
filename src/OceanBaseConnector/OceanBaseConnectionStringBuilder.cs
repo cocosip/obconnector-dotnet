@@ -15,7 +15,7 @@ namespace OceanBaseConnector
     /// <c>TLS Mode</c> (or the common <c>SslMode</c> spelling), <c>TLS Server Name</c>, <c>Persist Security Info</c>,
     /// <c>CompatibilityMode</c>, <c>Pooling</c>, pool sizing/lifetime options,
     /// <c>Server RSA Public Key</c> and
-    /// <c>Allow Public Key Retrieval</c>, <c>Use OB20</c>, <c>Enable Full Link Trace</c> and
+    /// <c>Allow Public Key Retrieval</c>, <c>Use Compression</c>, <c>Use OB20</c>, <c>Enable Full Link Trace</c> and
     /// <c>Use Oracle Prepare Execute</c>, <c>Use Lob Locators</c>, <c>Allow Multi Statements</c>, <c>Allow Local Infile</c>, <c>Check Certificate Revocation</c>, <c>Load Balance</c>, <c>Service Principal Name</c>,
     /// <c>Treat Tiny As Boolean</c>, <c>Character Set</c>, <c>Use Affected Rows</c>,
     /// <c>Use Batch Multi Send</c> and <c>Batch Multi Send Number</c>; synonyms are
@@ -272,7 +272,8 @@ namespace OceanBaseConnector
         }
 
         /// <summary>ASCII-compatible SQL and ordinary parameter encoding; default utf8mb4.
-        /// Non-default values enable cached session charset verification. Results remain UTF-8.</summary>
+        /// Non-default values enable cached session charset verification. Results decode from each
+        /// column's reported supported collation; binary collation 63 remains bytes.</summary>
         public string CharacterSet
         {
             get => GetString(CharacterSetKey) ?? "utf8mb4";

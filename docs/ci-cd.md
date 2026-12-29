@@ -100,7 +100,7 @@ dotnet build OceanBaseConnector.slnx -c Release --no-restore
 dotnet pack src/OceanBaseConnector/OceanBaseConnector.csproj -c Release --no-build --no-restore -o artifacts/packages
 dotnet pack src/OceanBaseConnector.DependencyInjection/OceanBaseConnector.DependencyInjection.csproj -c Release --no-build --no-restore -o artifacts/packages
 ./eng/Verify-Packages.ps1 -PackageDirectory artifacts/packages
-./eng/Assert-PackageVersions.ps1 -PackageDirectory artifacts/packages -Version 0.5.0
+./eng/Assert-PackageVersions.ps1 -PackageDirectory artifacts/packages -Version 0.6.0
 ```
 
 These checks and the hosted workflow automate engineering verification and publication mechanics; they

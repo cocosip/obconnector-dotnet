@@ -9,7 +9,7 @@ implementation limits and evidence live in the maintained documents below.
 ## Current status at a glance
 
 - **Core ADO.NET surface implemented**: connections (sync/async), commands, parameters, readers, typed
-  results, local transactions, savepoints and `GetSchema`, in both MySQL and Oracle tenant modes.
+  results, local transactions, savepoints on .NET 8/9/10 assets, and `GetSchema`, in both MySQL and Oracle tenant modes.
 - **Opt-in extensions implemented**: physical pooling, idle statement cache, batches and multi-send
   pipelining, MySQL multi-statements/LOCAL INFILE/compression, Oracle procedures, `OUT`/`INOUT` parameters,
   REF CURSOR, LOB locators, OBJECT/collection values and array binding, and explicit XA.

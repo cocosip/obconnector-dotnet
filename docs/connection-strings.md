@@ -164,7 +164,7 @@ still be reopened and pooled. Reusing an already authenticated pooled session pe
 
 | Keyword | Default | Meaning |
 | --- | --- | --- |
-| `Use OB20` | `false` | Requests OB20 framing after server negotiation. Verified through ODP 4.4.1.0 in both modes; ODP handles zlib:6 compression toward observer. |
+| `Use OB20` | `false` | Requests OB20 framing after server negotiation. Verified on direct OceanBase 4.4.2.2 and through ODP 4.4.1.0 in both modes; ODP handles zlib:6 compression toward observer. |
 | `Enable Full Link Trace` | `false` | Requests server full-link tracing over OB20; requires `Use OB20=true`. Verified through ODP 4.4.1.0 with `enable_full_link_trace=true`, and directly on 2881 with the client-type attribute; modern trace format is negotiated in both cases. |
 | `Use Compression` | `false` | Requests the standard MySQL zlib compression protocol (`CLIENT_COMPRESS`). ODP 4.4.1.0 and direct OceanBase 4.4.2.2 do not advertise it, so those connections keep ordinary framing; cannot be combined with `Use OB20=true`. |
 | `Allow Multi Statements` | `false` | Opts MySQL text execution into multiple statements per command. |
@@ -172,7 +172,7 @@ still be reopened and pooled. Reusing an already authenticated pooled session pe
 | `Use Batch Multi Send` | `false` | Opts prepared batches into multi-send pipelining. |
 | `Batch Multi Send Number` | `100` | Maximum prepared executions written before responses are drained, at least `1`. |
 | `Treat Tiny As Boolean` | `true` | Maps signed MySQL `TINYINT(1)` to `bool`; set `false` to read integers. |
-| `Use Affected Rows` | `false` | UPDATE reports changed rows instead of matched rows. |
+| `Use Affected Rows` | `false` | When true, UPDATE reports changed rows instead of matched rows; default false reports matched rows. |
 | `Use Oracle Prepare Execute` | `false` | Enables Oracle procedures, `OUT` parameters and other PrepareExecute paths after version discovery. |
 | `Use Lob Locators` | `false` | Requests Oracle LOB locators; requires `Use Oracle Prepare Execute=true`. |
 

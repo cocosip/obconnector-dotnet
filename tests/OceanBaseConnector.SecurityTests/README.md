@@ -21,7 +21,12 @@ No TLS test is skipped or downgraded to TCP in this suite when the platform cann
 Real-server TLS, enterprise CA/revocation and authentication-plugin/KDC validation remain separate
 opt-in [integration tests](../OceanBaseConnector.IntegrationTests/README.md). A successful loopback
 handshake does not prove real-server support. The direct endpoint negotiated TLS 1.3 and passed
-Connector/J SQL in both modes. Local Windows Schannel blocked the .NET handshake. See the
+Connector/J SQL in both modes. After 0.5.1 disabled client TLS session resumption on `net8.0+`,
+.NET TLS Mode=Required fresh connections, reconnects and pooling passed; explicit-CA VerifyFull
+chain/hostname positives and wrong-name/untrusted-root negatives also passed in both modes
+sync/async including pooled reopen. OS trust-store VerifyFull without a callback, mTLS
+(`REQUIRE X509` account/client certificate), revocation/rotation, `netstandard` runtime TLS and
+authentication plugins remain open. See the
 [single-node recheck](../../docs/compatibility.md#oceanbase-4422-single-node-recheck).
 
 `../Shared` contains source-linked partial helpers and the few mixed TCP/TLS theories. Default
